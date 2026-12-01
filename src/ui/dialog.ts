@@ -3,10 +3,31 @@ export interface DialogAction {
   onClick: () => void;
 }
 
-export function showDialog(title: string, lines: string[], actions: DialogAction[] = []): void {
+export interface DialogOptions {
+  /** Bloquea el diálogo: sin botón de cierre, sin Esc y sin que otros diálogos lo reemplacen. */
+  modalLocked?: boolean;
+}
+
+let locked = false;
+let cancelBound = false;
+
+export function showDialog(
+  title: string,
+  lines: string[],
+  actions: DialogAction[] = [],
+  options: DialogOptions = {},
+): void {
+  if (locked) return;
   const dlg = document.getElementById('dlg') as HTMLDialogElement;
+  if (!cancelBound) {
+    cancelBound = true;
+    dlg.addEventListener('cancel', (e) => {
+      if (locked) e.preventDefault();
+    });
+  }
   const body = document.getElementById('dlg-body')!;
   const acts = document.getElementById('dlg-actions')!;
+  const closeForm = dlg.querySelector('form') as HTMLElement;
   const h = document.createElement('h2');
   h.textContent = title;
   body.replaceChildren(
@@ -29,5 +50,9 @@ export function showDialog(title: string, lines: string[], actions: DialogAction
       return b;
     }),
   );
+  if (options.modalLocked) {
+    locked = true;
+    closeForm.hidden = true;
+  }
   if (!dlg.open) dlg.showModal();
 }

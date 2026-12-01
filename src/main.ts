@@ -12,7 +12,7 @@ import { tickWorld } from './sim/tick';
 import { daylight, isNight } from './sim/time';
 import { createInitialWorld, type World } from './sim/world';
 import { downloadText, exportFilename } from './storage/io';
-import { loadWorld, parseWorld, saveWorld, serializeWorld } from './storage/save';
+import { CORRUPT_BACKUP_KEY, loadWorld, parseWorld, saveWorld, serializeWorld } from './storage/save';
 import { createTabLock } from './storage/tabLock';
 import { bindControls, showToast, updateStatus } from './ui/controls';
 import { showDialog } from './ui/dialog';
@@ -30,6 +30,7 @@ const lock = createTabLock(localStorage, crypto.randomUUID(), () => Date.now());
 let world: World;
 let rng: Rng;
 let running = false;
+let hasLock = false;
 let lastFrame = 0;
 let lastUi = 0;
 let lastSave = 0;
@@ -37,7 +38,9 @@ let lastBeat = 0;
 
 const card = new FishCard(() => world, () => persist());
 
+
 function persist(): void {
+  if (!hasLock) return;
   world.rngState = rng.state;
   try {
     saveWorld(localStorage, world);
@@ -92,11 +95,18 @@ function stop(): void {
 }
 
 function lostLock(): void {
+  hasLock = false;
+  card.show(null);
   stop();
-  showDialog('La pecera está abierta en otra pestaña', [
-    'Para no mezclar los guardados, solo una pestaña puede cuidar la pecera a la vez.',
-    'Cierra esta pestaña, o recárgala cuando hayas cerrado la otra.',
-  ]);
+  showDialog(
+    'La pecera está abierta en otra pestaña',
+    [
+      'Para no mezclar los guardados, solo una pestaña puede cuidar la pecera a la vez.',
+      'Cierra esta pestaña, o recárgala cuando hayas cerrado la otra.',
+    ],
+    [],
+    { modalLocked: true },
+  );
 }
 
 function resume(): void {
@@ -107,6 +117,7 @@ function resume(): void {
 }
 
 function doFeed(x?: number): void {
+  if (!hasLock) return;
   const now = Date.now();
   if (feed(world, now, rng, x)) {
     persist();
@@ -137,21 +148,24 @@ function boot(): void {
   bindControls({
     feed: () => doFeed(),
     clean: () => {
-      if (clean(world, Date.now())) {
+      if (hasLock && clean(world, Date.now())) {
         persist();
         showToast('¡Pecera limpia!');
       }
     },
     toggleLight: () => {
+      if (!hasLock) return;
       world.lightOn = !world.lightOn;
       persist();
       updateStatus(world, Date.now());
     },
     exportWorld: () => {
+      if (!hasLock) return;
       persist();
       downloadText(exportFilename(Date.now()), serializeWorld(world));
     },
     importFile: async (file) => {
+      if (!hasLock) return;
       const res = parseWorld(await file.text());
       if (!res.ok) {
         showToast(`No se pudo importar: ${res.error}`);
@@ -161,6 +175,7 @@ function boot(): void {
         {
           label: 'Reemplazar',
           onClick: () => {
+            if (!hasLock) return;
             world = res.world;
             rng = new Rng(world.rngState);
             card.show(null);
@@ -174,10 +189,15 @@ function boot(): void {
   });
 
   bindInput(canvas, painter, () => world, {
-    selectFish: (id) => card.show(id),
+    selectFish: (id) => {
+      if (hasLock) card.show(id);
+    },
     feedAt: (x) => doFeed(x),
-    tapGlass: () => startle(world, Date.now()),
+    tapGlass: () => {
+      if (hasLock) startle(world, Date.now());
+    },
     decorMoved: () => {
+      if (!hasLock) return;
       for (const f of world.fish) {
         if (f.hidden || f.hideTarget !== null) {
           f.hidden = false;
@@ -195,11 +215,23 @@ function boot(): void {
     lostLock();
     return;
   }
+  hasLock = true;
 
   if (loaded.kind === 'corrupt') {
+    let kept = true;
+    try {
+      localStorage.setItem(CORRUPT_BACKUP_KEY, loaded.raw);
+    } catch {
+      kept = false;
+    }
     showDialog(
       'No se pudo leer tu pecera',
-      [`Motivo: ${loaded.error}`, 'Hemos empezado una pecera nueva. Puedes descargar el guardado dañado por si quieres recuperarlo.'],
+      [
+        `Motivo: ${loaded.error}`,
+        kept
+          ? 'Hemos empezado una pecera nueva y hemos guardado una copia del archivo dañado en este navegador. También puedes descargarlo.'
+          : 'Hemos empezado una pecera nueva. Puedes descargar el guardado dañado por si quieres recuperarlo.',
+      ],
       [{ label: 'Descargar guardado dañado', onClick: () => downloadText('pecera-danada.json', loaded.raw) }],
     );
   } else if (loaded.kind === 'empty') {
@@ -211,10 +243,11 @@ function boot(): void {
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      persist();
+      if (hasLock) persist();
       stop();
       return;
     }
+    if (!hasLock) return;
     if (!lock.heartbeat()) {
       lostLock();
       return;
@@ -223,8 +256,8 @@ function boot(): void {
     start();
   });
   window.addEventListener('pagehide', () => {
-    if (running) persist();
-    lock.release();
+    if (running && hasLock) persist();
+    if (hasLock) lock.release();
   });
 
   start();

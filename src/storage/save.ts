@@ -3,6 +3,7 @@ import { SPECIES } from '../sim/species';
 import { FORMAT_VERSION, type World } from '../sim/world';
 
 export const SAVE_KEY = 'pecera.world';
+export const CORRUPT_BACKUP_KEY = 'pecera.world.corrupt';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Migration = (raw: any) => any;
