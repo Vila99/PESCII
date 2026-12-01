@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { startle, stepBehavior, type SimContext } from '../../src/sim/behavior';
+import { speedOf, startle, stepBehavior, type SimContext } from '../../src/sim/behavior';
 import { DECOR_DEFS } from '../../src/sim/decor';
 import { makeFish, type Fish } from '../../src/sim/fish';
 import { SURFACE_Y } from '../../src/sim/geometry';
@@ -112,5 +112,35 @@ describe('departing', () => {
     run(w, 5);
     expect(w.fish.includes(f)).toBe(false);
     expect(f.y).toBeLessThan(SURFACE_Y);
+  });
+
+  it('a hidden departing fish becomes visible and released while floating up', () => {
+    const w = bareWorld();
+    const f = addFish(w, 'guppy', 50, 10);
+    const cave = w.decor.find((d) => d.kind === 'cave')!;
+    f.hidden = true;
+    f.hideTarget = cave.id;
+    f.departing = true;
+    run(w, 0.1);
+    expect(f.hidden).toBe(false);
+    expect(f.hideTarget).toBeNull();
+    run(w, 5);
+    expect(w.fish.includes(f)).toBe(false);
+  });
+});
+
+describe('speedOf', () => {
+  it('gluttons are 1.25x faster only while eating', () => {
+    const w = bareWorld();
+    const g = addFish(w, 'guppy', 50, 10);
+    const n = addFish(w, 'guppy', 50, 10);
+    g.genes.trait = 'glutton';
+    n.genes.trait = 'curious';
+    g.mode = 'eat';
+    n.mode = 'eat';
+    expect(speedOf(g)).toBeCloseTo(speedOf(n) * 1.25);
+    g.mode = 'wander';
+    n.mode = 'wander';
+    expect(speedOf(g)).toBeCloseTo(speedOf(n));
   });
 });

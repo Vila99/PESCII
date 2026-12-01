@@ -22,6 +22,7 @@ export function speedOf(f: Fish): number {
   if (st === 'elder') s *= 0.6;
   if (f.hunger >= 80) s *= 0.5;
   if (f.mode === 'flee') s *= 1.6;
+  if (f.mode === 'eat' && f.genes.trait === 'glutton') s *= 1.25;
   return s;
 }
 
@@ -149,6 +150,8 @@ export function stepBehavior(world: World, dt: number, ctx: SimContext): void {
   for (const f of [...world.fish]) {
     if (f.departing) {
       f.mode = 'depart';
+      f.hidden = false;
+      f.hideTarget = null;
       f.y -= 3 * dt;
       if (f.y < SURFACE_Y - 1) world.fish.splice(world.fish.indexOf(f), 1);
       continue;
