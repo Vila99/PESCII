@@ -1,0 +1,34 @@
+import { DECOR_DEFS, decorTop } from './decor';
+import { SURFACE_Y } from './geometry';
+import type { Rng } from './rng';
+import type { World } from './world';
+
+function bubble(world: World, x: number, y: number, rng: Rng): void {
+  world.bubbles.push({ x, y, vy: rng.range(2, 4), phase: rng.range(0, Math.PI * 2) });
+}
+
+/** Cofre que se abre y burbujas que suben (puramente decorativo). */
+export function stepAmbient(world: World, dt: number, rng: Rng): void {
+  const t = world.animTime;
+  const chest = world.decor.find((d) => d.kind === 'chest');
+  if (chest) {
+    const cx = chest.x + (DECOR_DEFS.chest.width - 1) / 2;
+    world.chestTimer -= dt;
+    if (world.chestTimer <= 0) {
+      world.chestOpenUntil = t + 3;
+      world.chestTimer = rng.range(20, 45);
+      const n = rng.int(6, 10);
+      for (let i = 0; i < n; i++) bubble(world, cx + rng.range(-1, 1), decorTop(chest) - rng.range(0, 2), rng);
+    } else if (world.chestOpenUntil > t && rng.chance(dt * 3)) {
+      bubble(world, cx, decorTop(chest) - 1, rng);
+    }
+  }
+  for (const d of world.decor) {
+    if (d.kind === 'plant' && rng.chance(dt * 0.05)) bubble(world, d.x + 1, decorTop(d) - 1, rng);
+  }
+  for (const b of world.bubbles) {
+    b.y -= b.vy * dt;
+    b.x += Math.sin(t * 3 + b.phase) * 0.5 * dt;
+  }
+  world.bubbles = world.bubbles.filter((b) => b.y >= SURFACE_Y);
+}
