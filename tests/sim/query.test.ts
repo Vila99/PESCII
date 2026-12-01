@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { makeFish } from '../../src/sim/fish';
+import { FLOOR_Y } from '../../src/sim/geometry';
+import { decorAt, fishAt } from '../../src/sim/query';
+import { lifespanMs } from '../../src/sim/species';
+import { createInitialWorld } from '../../src/sim/world';
+
+describe('hit testing', () => {
+  const w = createInitialWorld(Date.UTC(2026, 11, 1), 1);
+  w.fish = [makeFish({
+    id: 77, name: 'Lu', species: 'guppy', parents: null, hunger: 0, x: 40.4, y: 9.6,
+    ageMs: lifespanMs('guppy') * 0.5,
+    genes: { hue: 0, hue2: 0, pattern: 'solid', trait: 'lazy', rare: 'none' },
+  })];
+
+  it('finds a fish by any cell of its sprite', () => {
+    expect(fishAt(w, 40, 10)?.id).toBe(77);
+    expect(fishAt(w, 42, 10)?.id).toBe(77);
+    expect(fishAt(w, 43, 10)).toBeNull();
+  });
+
+  it('finds decor by its box', () => {
+    const cave = w.decor.find((d) => d.kind === 'cave')!;
+    expect(decorAt(w, cave.x + 1, FLOOR_Y)?.id).toBe(cave.id);
+    expect(decorAt(w, cave.x + 1, 5)).toBeNull();
+  });
+});
