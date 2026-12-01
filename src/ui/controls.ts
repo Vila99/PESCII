@@ -25,20 +25,24 @@ export function bindControls(h: ControlHandlers): void {
   });
 }
 
+function setText(el: HTMLElement, text: string): void {
+  if (el.textContent !== text) el.textContent = text;
+}
+
 export function updateStatus(world: World, now: number): void {
   const feedBtn = $<HTMLButtonElement>('btn-feed');
   const fed = !canFeed(world, now);
   feedBtn.disabled = fed;
-  feedBtn.textContent = fed ? `Comida en ${formatDuration(msUntilMidnight(now))}` : 'Dar de comer';
+  setText(feedBtn, fed ? `Comida en ${formatDuration(msUntilMidnight(now))}` : 'Dar de comer');
   const cleanBtn = $<HTMLButtonElement>('btn-clean');
   cleanBtn.disabled = !canClean(world, now);
-  cleanBtn.textContent = cleanBtn.disabled ? 'Limpia de nuevo mañana' : 'Limpiar';
+  setText(cleanBtn, cleanBtn.disabled ? 'Limpia de nuevo mañana' : 'Limpiar');
   const light = $<HTMLButtonElement>('btn-light');
   light.setAttribute('aria-pressed', String(world.lightOn));
-  light.textContent = world.lightOn ? 'Luz nocturna: encendida' : 'Luz nocturna: apagada';
-  $('st-streak').textContent = `♥ ${world.streak}`;
-  $('st-pop').textContent = `Peces ${population(world)}/${POP_LIMIT}`;
-  $('st-dirt').textContent = `Suciedad ${Math.round(world.dirt)}%`;
+  setText(light, world.lightOn ? 'Luz nocturna: encendida' : 'Luz nocturna: apagada');
+  setText($('st-streak'), `♥ ${world.streak}`);
+  setText($('st-pop'), `Peces ${population(world)}/${POP_LIMIT}`);
+  setText($('st-dirt'), `Suciedad ${Math.round(world.dirt)}%`);
 }
 
 let toastTimer = 0;

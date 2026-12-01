@@ -143,7 +143,10 @@ export function startle(world: World, now: number): void {
     if (f.mode !== 'flee') f.mode = f.hidden ? 'hide' : 'wander';
     if (SPECIES[f.species].inflated) f.inflatedUntil = t + 5;
   }
-  addLog(world, now, 'scare', '¡Toc, toc! Los peces se asustaron');
+  const last = world.log[0];
+  if (!(last && last.kind === 'scare' && now - last.t < 10_000)) {
+    addLog(world, now, 'scare', '¡Toc, toc! Los peces se asustaron');
+  }
 }
 
 export function stepBehavior(world: World, dt: number, ctx: SimContext): void {

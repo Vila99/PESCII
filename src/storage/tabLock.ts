@@ -21,7 +21,10 @@ export function createTabLock(storage: LockStorage, tabId: string, now: () => nu
   };
   const tryAcquire = (): boolean => {
     const cur = read();
-    if (cur && cur.id !== tabId && now() - cur.t <= LOCK_STALE_MS) return false;
+    if (cur && cur.id !== tabId) {
+      const age = now() - cur.t;
+      if (age >= 0 && age <= LOCK_STALE_MS) return false;
+    }
     storage.setItem(LOCK_KEY, JSON.stringify({ id: tabId, t: now() }));
     return true;
   };

@@ -39,16 +39,19 @@ export function validateWorld(raw: unknown): string | null {
     if (!isObj(raw[k]) || Array.isArray(raw[k])) return `Campo inválido: ${k}`;
   }
   if (typeof raw.streakCheckedDay !== 'string') return 'Campo inválido: streakCheckedDay';
+  for (const k of ['lastFedDay', 'lastCleanedDay']) {
+    if (raw[k] !== null && typeof raw[k] !== 'string') return `Campo inválido: ${k}`;
+  }
   if (typeof raw.lightOn !== 'boolean') return 'Campo inválido: lightOn';
   for (const f of raw.fish as unknown[]) {
     if (
       !isObj(f) || !isNum(f.id) || typeof f.name !== 'string' ||
-      typeof f.species !== 'string' || !(f.species in SPECIES) ||
+      typeof f.species !== 'string' || !Object.hasOwn(SPECIES, f.species) ||
       !isNum(f.x) || !isNum(f.y) || !isNum(f.ageMs) || !isNum(f.hunger) || !isObj(f.genes)
     ) return 'Hay un pez con datos inválidos';
   }
   for (const d of raw.decor as unknown[]) {
-    if (!isObj(d) || !isNum(d.id) || !isNum(d.x) || typeof d.kind !== 'string' || !(d.kind in DECOR_DEFS)) {
+    if (!isObj(d) || !isNum(d.id) || !isNum(d.x) || typeof d.kind !== 'string' || !Object.hasOwn(DECOR_DEFS, d.kind)) {
       return 'Hay decoración con datos inválidos';
     }
   }

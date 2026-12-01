@@ -59,6 +59,11 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
   });
 
   window.addEventListener('keydown', (e) => {
-    if ((e.key === 'g' || e.key === 'G') && !(e.target instanceof HTMLInputElement)) h.tapGlass();
+    if (e.key !== 'g' && e.key !== 'G') return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((document.getElementById('dlg') as HTMLDialogElement | null)?.open) return;
+    const t = e.target;
+    if (t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+    h.tapGlass();
   });
 }

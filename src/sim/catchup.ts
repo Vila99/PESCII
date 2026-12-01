@@ -6,6 +6,7 @@ import { DAY, MINUTE } from './time';
 import { zoneBounds, type World } from './world';
 
 export const CATCHUP_STEP_MS = 5 * MINUTE;
+export const PELLET_SETTLE_MS = 10 * MINUTE;
 export const CATCHUP_MAX_MS = 60 * DAY;
 
 export interface CatchupSummary extends LifeSummary {
@@ -20,13 +21,15 @@ export function catchUp(world: World, now: number, rng: Rng): CatchupSummary {
     world.lastSimulatedAt = now;
     return summary;
   }
-  for (const p of world.pellets) {
-    if (!p.onFloor) {
-      p.onFloor = true;
-      p.y = FLOOR_Y;
+  let remaining = Math.min(now - world.lastSimulatedAt, CATCHUP_MAX_MS);
+  if (remaining >= PELLET_SETTLE_MS) {
+    for (const p of world.pellets) {
+      if (!p.onFloor) {
+        p.onFloor = true;
+        p.y = FLOOR_Y;
+      }
     }
   }
-  let remaining = Math.min(now - world.lastSimulatedAt, CATCHUP_MAX_MS);
   summary.elapsedMs = remaining;
   let t = now - remaining;
   while (remaining > 0) {

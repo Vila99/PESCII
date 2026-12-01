@@ -24,6 +24,14 @@ describe('tab lock', () => {
     expect(a.heartbeat()).toBe(false);
   });
 
+  it('treats a lock stamped in the future as stale', () => {
+    const s = new MemoryStorage();
+    const a = createTabLock(s, 'A', () => 1_000_000);
+    const b = createTabLock(s, 'B', () => 1000);
+    expect(a.tryAcquire()).toBe(true);
+    expect(b.tryAcquire()).toBe(true);
+  });
+
   it('release frees the lock for others', () => {
     const s = new MemoryStorage();
     const a = createTabLock(s, 'A', () => 0);

@@ -74,6 +74,15 @@ describe('hiding', () => {
     }
   });
 
+  it('rate-limits the scare log entry', () => {
+    const w = bareWorld();
+    startle(w, T0);
+    startle(w, T0 + 1000);
+    expect(w.log.filter((e) => e.kind === 'scare').length).toBe(1);
+    startle(w, T0 + 12_000);
+    expect(w.log.filter((e) => e.kind === 'scare').length).toBe(2);
+  });
+
   it('puffers inflate when startled and it is logged', () => {
     const w = bareWorld();
     const p = addFish(w, 'pufferfish', 60, 25);

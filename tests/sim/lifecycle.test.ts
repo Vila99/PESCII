@@ -55,10 +55,13 @@ describe('hunger and growth', () => {
 
   it('hunger never kills: starving fish stay in the tank', () => {
     const w = bareWorld();
-    addFish(w, 'angelfish', 0.5, 100);
+    const f = addFish(w, 'angelfish', 0.5, 100);
+    const age = f.ageMs;
     const rng = new Rng(1);
     for (let i = 1; i <= 10 * 24; i++) stepLife(w, HOUR, T0 + i * HOUR, rng);
-    expect(w.fish.some((f) => f.species === 'angelfish' && !f.departing)).toBe(true);
+    expect(w.fish).toContain(f);
+    expect(f.departing).toBeFalsy();
+    expect(f.ageMs).toBe(age);
   });
 });
 

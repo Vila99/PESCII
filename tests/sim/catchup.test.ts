@@ -62,4 +62,11 @@ describe('catchUp', () => {
     catchUp(w, T0 + HOUR, new Rng(1));
     expect(w.pellets[0].onFloor).toBe(true);
   });
+
+  it('keeps falling food in the water after a short gap', () => {
+    const w = createInitialWorld(T0, 1);
+    w.pellets.push({ id: 500, x: 40, y: 5, vy: 2, phase: 0, onFloor: false, floorAgeMs: 0 });
+    catchUp(w, T0 + 5000, new Rng(1));
+    expect(w.pellets[0].onFloor).toBe(false);
+  });
 });

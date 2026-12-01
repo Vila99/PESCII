@@ -1,3 +1,4 @@
+import { catchUp, CATCHUP_STEP_MS, type CatchupSummary } from './catchup';
 import { stepAmbient } from './ambient';
 import { stepBehavior, type SimContext } from './behavior';
 import { stepPellets } from './feeding';
@@ -8,9 +9,12 @@ import { isNight } from './time';
 import type { World } from './world';
 
 /** Un fotograma: reloj de vida (real) + reloj de animación. */
-export function tickWorld(world: World, dtSec: number, now: number, rng: Rng): void {
+export function tickWorld(world: World, dtSec: number, now: number, rng: Rng): CatchupSummary | null {
   const lifeDt = now - world.lastSimulatedAt;
-  if (lifeDt > 0) {
+  let summary: CatchupSummary | null = null;
+  if (lifeDt > CATCHUP_STEP_MS) {
+    summary = catchUp(world, now, rng);
+  } else if (lifeDt > 0) {
     stepLife(world, lifeDt, now, rng);
     world.lastSimulatedAt = now;
   }
@@ -20,4 +24,5 @@ export function tickWorld(world: World, dtSec: number, now: number, rng: Rng): v
   stepBehavior(world, dtSec, ctx);
   stepPredator(world, dtSec, ctx);
   stepAmbient(world, dtSec, rng);
+  return summary;
 }

@@ -4,7 +4,7 @@ import { composeScene } from './render/compose';
 import { Grid } from './render/grid';
 import { Painter } from './render/painter';
 import { startle } from './sim/behavior';
-import { catchUp } from './sim/catchup';
+import { catchUp, type CatchupSummary } from './sim/catchup';
 import { clean, feed } from './sim/feeding';
 import { GRID_H, GRID_W } from './sim/geometry';
 import { Rng } from './sim/rng';
@@ -12,7 +12,8 @@ import { tickWorld } from './sim/tick';
 import { daylight, isNight } from './sim/time';
 import { createInitialWorld, type World } from './sim/world';
 import { downloadText, exportFilename } from './storage/io';
-import { CORRUPT_BACKUP_KEY, loadWorld, parseWorld, saveWorld, serializeWorld } from './storage/save';
+import { CORRUPT_BACKUP_KEY, loadWorld, parseWorld, SAVE_KEY, saveWorld, serializeWorld } from './storage/save';
+import { dryRun } from './storage/safeLoad';
 import { createTabLock } from './storage/tabLock';
 import { bindControls, showToast, updateStatus } from './ui/controls';
 import { showDialog } from './ui/dialog';
@@ -59,7 +60,8 @@ function frame(ts: number): void {
   const dt = Math.min(0.1, (ts - lastFrame) / 1000);
   lastFrame = ts;
   const now = Date.now();
-  tickWorld(world, dt, now, rng);
+  const summary = tickWorld(world, dt, now, rng);
+  if (summary) showSummary(summary);
   const light = sceneLight(now);
   composeScene(world, grid, { light, selectedId: card.selected });
   painter.draw(waterColor(light, world.dirt));
@@ -108,9 +110,35 @@ function lostLock(): void {
   );
 }
 
-function resume(): void {
-  const lines = formatSummary(catchUp(world, Date.now(), rng));
+function showSummary(summary: CatchupSummary): void {
+  const lines = formatSummary(summary);
   if (lines.length) showDialog(lines[0], lines.slice(1));
+}
+
+function recoverCorrupt(raw: string, error: string): void {
+  let kept = true;
+  try {
+    localStorage.setItem(CORRUPT_BACKUP_KEY, raw);
+  } catch {
+    kept = false;
+  }
+  world = createInitialWorld(Date.now(), (Math.random() * 2 ** 32) >>> 0);
+  rng = new Rng(world.rngState);
+  card.show(null);
+  showDialog(
+    'No se pudo leer tu pecera',
+    [
+      `Motivo: ${error}`,
+      kept
+        ? 'Hemos empezado una pecera nueva y hemos guardado una copia del archivo dañado en este navegador. También puedes descargarlo.'
+        : 'Hemos empezado una pecera nueva. Puedes descargar el guardado dañado por si quieres recuperarlo.',
+    ],
+    [{ label: 'Descargar guardado dañado', onClick: () => downloadText('pecera-danada.json', raw) }],
+  );
+}
+
+function resume(): void {
+  showSummary(catchUp(world, Date.now(), rng));
   updateStatus(world, Date.now());
   renderJournal(journalEl, world.log);
 }
@@ -139,7 +167,12 @@ function welcomeFirstVisit(): void {
 function boot(): void {
   const now = Date.now();
   const loaded = loadWorld(localStorage);
-  world = loaded.kind === 'ok' ? loaded.world : createInitialWorld(now, (Math.random() * 2 ** 32) >>> 0);
+  let corrupt: { raw: string; error: string } | null = loaded.kind === 'corrupt' ? { raw: loaded.raw, error: loaded.error } : null;
+  if (loaded.kind === 'ok') {
+    const bad = dryRun(loaded.world);
+    if (bad) corrupt = { raw: localStorage.getItem(SAVE_KEY) ?? '', error: bad };
+  }
+  world = loaded.kind === 'ok' && !corrupt ? loaded.world : createInitialWorld(now, (Math.random() * 2 ** 32) >>> 0);
   rng = new Rng(world.rngState);
   painter.resize();
   window.addEventListener('resize', () => painter.resize());
@@ -165,9 +198,21 @@ function boot(): void {
     },
     importFile: async (file) => {
       if (!hasLock) return;
-      const res = parseWorld(await file.text());
+      let text: string;
+      try {
+        text = await file.text();
+      } catch {
+        showToast('No se pudo importar: no se pudo leer el archivo');
+        return;
+      }
+      const res = parseWorld(text);
       if (!res.ok) {
         showToast(`No se pudo importar: ${res.error}`);
+        return;
+      }
+      const bad = dryRun(res.world);
+      if (bad) {
+        showToast(`No se pudo importar: ${bad}`);
         return;
       }
       showDialog('Importar pecera', ['Esto reemplazará tu pecera actual por la del archivo. ¿Seguro?'], [
@@ -216,27 +261,16 @@ function boot(): void {
   }
   hasLock = true;
 
-  if (loaded.kind === 'corrupt') {
-    let kept = true;
-    try {
-      localStorage.setItem(CORRUPT_BACKUP_KEY, loaded.raw);
-    } catch {
-      kept = false;
-    }
-    showDialog(
-      'No se pudo leer tu pecera',
-      [
-        `Motivo: ${loaded.error}`,
-        kept
-          ? 'Hemos empezado una pecera nueva y hemos guardado una copia del archivo dañado en este navegador. También puedes descargarlo.'
-          : 'Hemos empezado una pecera nueva. Puedes descargar el guardado dañado por si quieres recuperarlo.',
-      ],
-      [{ label: 'Descargar guardado dañado', onClick: () => downloadText('pecera-danada.json', loaded.raw) }],
-    );
+  if (corrupt) {
+    recoverCorrupt(corrupt.raw, corrupt.error);
   } else if (loaded.kind === 'empty') {
     welcomeFirstVisit();
   } else {
-    resume();
+    try {
+      resume();
+    } catch (e) {
+      recoverCorrupt(localStorage.getItem(SAVE_KEY) ?? '', (e as Error).message || 'Error desconocido');
+    }
   }
   persist();
 
@@ -251,7 +285,20 @@ function boot(): void {
       lostLock();
       return;
     }
-    resume();
+    const stored = loadWorld(localStorage);
+    if (stored.kind === 'ok' && !dryRun(stored.world)) {
+      world = stored.world;
+      rng = new Rng(world.rngState);
+      card.update();
+      resume();
+    } else if (stored.kind === 'ok' || stored.kind === 'corrupt') {
+      recoverCorrupt(
+        stored.kind === 'corrupt' ? stored.raw : localStorage.getItem(SAVE_KEY) ?? '',
+        stored.kind === 'corrupt' ? stored.error : 'El guardado no se pudo simular',
+      );
+    } else {
+      resume();
+    }
     start();
   });
   window.addEventListener('pagehide', () => {

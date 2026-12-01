@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exportFilename } from '../../src/storage/io';
 import { loadWorld, parseWorld, saveWorld, SAVE_KEY, serializeWorld } from '../../src/storage/save';
+import { dryRun } from '../../src/storage/safeLoad';
 import { createInitialWorld } from '../../src/sim/world';
 
 const T0 = new Date(2026, 11, 1, 10).getTime();
@@ -36,6 +37,28 @@ describe('save format', () => {
     const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
     raw.fish[0].species = 'shark';
     expect(parseWorld(JSON.stringify(raw)).ok).toBe(false);
+  });
+
+  it('rejects inherited-property species and decor kinds', () => {
+    const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
+    raw.fish[0].species = 'constructor';
+    expect(parseWorld(JSON.stringify(raw)).ok).toBe(false);
+    const raw2 = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
+    raw2.decor[0].kind = 'toString';
+    expect(parseWorld(JSON.stringify(raw2)).ok).toBe(false);
+  });
+
+  it('rejects non-string lastFedDay', () => {
+    const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
+    raw.lastFedDay = 5;
+    expect(parseWorld(JSON.stringify(raw)).ok).toBe(false);
+  });
+
+  it('dryRun passes a fresh world and reports a broken one', () => {
+    expect(dryRun(createInitialWorld(T0, 3))).toBeNull();
+    const w = createInitialWorld(T0, 3);
+    (w as unknown as { fish: unknown }).fish = [null];
+    expect(dryRun(w)).not.toBeNull();
   });
 
   it('rejects saves from a newer version', () => {
