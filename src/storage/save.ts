@@ -1,0 +1,94 @@
+import { DECOR_DEFS } from '../sim/decor';
+import { SPECIES } from '../sim/species';
+import { FORMAT_VERSION, type World } from '../sim/world';
+
+export const SAVE_KEY = 'pecera.world';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Migration = (raw: any) => any;
+
+/** MIGRATIONS[n] convierte un guardado de la versión n a la n + 1. */
+export const MIGRATIONS: Record<number, Migration> = {};
+
+export type ParseResult = { ok: true; world: World } | { ok: false; error: string };
+export type LoadResult =
+  | { kind: 'empty' }
+  | { kind: 'ok'; world: World }
+  | { kind: 'corrupt'; raw: string; error: string };
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+export function serializeWorld(world: World): string {
+  return JSON.stringify(world);
+}
+
+export function validateWorld(raw: unknown): string | null {
+  if (!isObj(raw)) return 'El guardado no es un objeto';
+  for (const k of ['formatVersion', 'rngState', 'nextId', 'dirt', 'lastSimulatedAt', 'streak', 'animTime', 'chestTimer', 'chestOpenUntil']) {
+    if (!isNum(raw[k])) return `Campo inválido: ${k}`;
+  }
+  for (const k of ['fish', 'eggs', 'decor', 'pellets', 'bubbles', 'log']) {
+    if (!Array.isArray(raw[k])) return `Campo inválido: ${k}`;
+  }
+  for (const k of ['predator', 'breedAccumMs', 'arrivalInMs']) {
+    if (!isObj(raw[k])) return `Campo inválido: ${k}`;
+  }
+  if (typeof raw.streakCheckedDay !== 'string') return 'Campo inválido: streakCheckedDay';
+  if (typeof raw.lightOn !== 'boolean') return 'Campo inválido: lightOn';
+  for (const f of raw.fish as unknown[]) {
+    if (
+      !isObj(f) || !isNum(f.id) || typeof f.name !== 'string' ||
+      typeof f.species !== 'string' || !(f.species in SPECIES) ||
+      !isNum(f.x) || !isNum(f.y) || !isNum(f.ageMs) || !isNum(f.hunger) || !isObj(f.genes)
+    ) return 'Hay un pez con datos inválidos';
+  }
+  for (const d of raw.decor as unknown[]) {
+    if (!isObj(d) || !isNum(d.id) || !isNum(d.x) || typeof d.kind !== 'string' || !(d.kind in DECOR_DEFS)) {
+      return 'Hay decoración con datos inválidos';
+    }
+  }
+  return null;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function migrate(raw: any, migrations: Record<number, Migration> = MIGRATIONS, target = FORMAT_VERSION): any {
+  let current = raw;
+  while (current.formatVersion < target) {
+    const step = migrations[current.formatVersion];
+    if (!step) throw new Error(`No hay migración desde la versión ${current.formatVersion}`);
+    current = step(current);
+  }
+  return current;
+}
+
+export function parseWorld(json: string, migrations: Record<number, Migration> = MIGRATIONS, target = FORMAT_VERSION): ParseResult {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return { ok: false, error: 'El archivo no es JSON válido' };
+  }
+  if (!isObj(raw) || !isNum(raw.formatVersion)) return { ok: false, error: 'Falta formatVersion' };
+  if (raw.formatVersion > target) return { ok: false, error: 'El guardado es de una versión más nueva de la pecera' };
+  let migrated: unknown;
+  try {
+    migrated = migrate(raw, migrations, target);
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
+  const err = validateWorld(migrated);
+  if (err) return { ok: false, error: err };
+  return { ok: true, world: migrated as World };
+}
+
+export function loadWorld(storage: Pick<Storage, 'getItem'>): LoadResult {
+  const raw = storage.getItem(SAVE_KEY);
+  if (raw === null) return { kind: 'empty' };
+  const res = parseWorld(raw);
+  return res.ok ? { kind: 'ok', world: res.world } : { kind: 'corrupt', raw, error: res.error };
+}
+
+export function saveWorld(storage: Pick<Storage, 'setItem'>, world: World): void {
+  storage.setItem(SAVE_KEY, serializeWorld(world));
+}
