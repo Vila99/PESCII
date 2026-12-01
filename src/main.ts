@@ -38,7 +38,6 @@ let lastBeat = 0;
 
 const card = new FishCard(() => world, () => persist());
 
-
 function persist(): void {
   if (!hasLock) return;
   world.rngState = rng.state;

@@ -24,6 +24,10 @@ export function showDialog(
     dlg.addEventListener('cancel', (e) => {
       if (locked) e.preventDefault();
     });
+    // Chrome no permite cancelar Esc sin activación de usuario: reabrir si se cierra.
+    dlg.addEventListener('close', () => {
+      if (locked && !dlg.open) dlg.showModal();
+    });
   }
   const body = document.getElementById('dlg-body')!;
   const acts = document.getElementById('dlg-actions')!;
