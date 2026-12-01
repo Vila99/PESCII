@@ -1,0 +1,113 @@
+import { decorTop, type Decor, type DecorKind } from '../sim/decor';
+import type { Fish } from '../sim/fish';
+import { FLOOR_Y, GRID_H, GRID_W, SURFACE_Y } from '../sim/geometry';
+import type { World } from '../sim/world';
+import { EYE, fishColors, hslCss, type Hsl } from './color';
+import type { Grid } from './grid';
+import { decorLines, fishGlyphs } from './sprites';
+
+export interface SceneCtx {
+  light: number;
+  selectedId: number | null;
+}
+
+const SAND: Hsl = { h: 40, s: 40, l: 55 };
+const SURFACE: Hsl = { h: 195, s: 70, l: 70 };
+const GLASS: Hsl = { h: 190, s: 25, l: 60 };
+const ALGAE: Hsl = { h: 110, s: 45, l: 32 };
+const EGG: Hsl = { h: 50, s: 30, l: 85 };
+const FOOD: Hsl = { h: 35, s: 70, l: 60 };
+const BUBBLE: Hsl = { h: 195, s: 60, l: 80 };
+const ZZZ: Hsl = { h: 220, s: 30, l: 80 };
+const SAND_CHARS = ".,:;'` ";
+
+/** Pseudoaleatorio estable por coordenadas (no usa el RNG de la simulación). */
+function hash(a: number, b: number): number {
+  let h = (Math.imul(a, 374761393) + Math.imul(b, 668265263)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function decorColor(kind: DecorKind, ch: string, row: number, rows: number): { color: Hsl; glow: boolean } {
+  switch (kind) {
+    case 'plant':
+      return { color: { h: 130 + row * 3, s: 55, l: 38 }, glow: false };
+    case 'cave':
+      return { color: { h: 30, s: 12, l: 55 }, glow: false };
+    case 'anemone':
+      return { color: row < rows - 1 ? { h: 320, s: 70, l: 65 } : { h: 280, s: 45, l: 55 }, glow: false };
+    case 'chest':
+      return ch === '$' ? { color: { h: 48, s: 95, l: 60 }, glow: true } : { color: { h: 28, s: 55, l: 40 }, glow: false };
+    case 'rock':
+      return { color: { h: 220, s: 8, l: 50 }, glow: false };
+  }
+}
+
+function drawDecor(grid: Grid, d: Decor, t: number, light: number, chestOpen: boolean): void {
+  const lines = decorLines(d, t, chestOpen);
+  const top = decorTop(d);
+  lines.forEach((line, r) => {
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === ' ') continue;
+      const { color, glow } = decorColor(d.kind, ch, r, lines.length);
+      grid.put(d.x + i, top + r, ch, hslCss(color, light), glow);
+    }
+  });
+}
+
+function drawFish(grid: Grid, f: Fish, t: number, light: number, selected: boolean): void {
+  const g = fishGlyphs(f, t);
+  const { primary, secondary } = fishColors(f);
+  const glow = selected || f.genes.rare !== 'none';
+  const x0 = Math.round(f.x);
+  for (let i = 0; i < g.text.length; i++) {
+    const m = g.mask[i];
+    let c = m === '0' ? EYE : m === '2' ? secondary : primary;
+    if (m === '1' && f.genes.pattern === 'stripes' && i % 2 === 1) c = secondary;
+    if (m === '1' && f.genes.pattern === 'spots' && (i * 7 + f.id) % 3 === 0) c = secondary;
+    grid.put(x0 + i, f.y, g.text[i], hslCss(c, light), glow);
+  }
+  if (f.mode === 'sleep' && Math.floor(t / 1.5 + f.id) % 3 === 0) {
+    grid.put(x0 + g.text.length, f.y - 1, 'z', hslCss(ZZZ, light));
+  }
+}
+
+export function composeScene(world: World, grid: Grid, ctx: SceneCtx): void {
+  const t = world.animTime;
+  const L = ctx.light;
+  grid.clear();
+
+  for (let y = FLOOR_Y + 1; y < GRID_H - 1; y++) {
+    for (let x = 1; x < GRID_W - 1; x++) {
+      grid.put(x, y, SAND_CHARS[Math.floor(hash(x, y) * SAND_CHARS.length)], hslCss(SAND, L));
+    }
+  }
+  for (let x = 1; x < GRID_W - 1; x++) {
+    const v = Math.sin(x * 0.3 + t * 2);
+    grid.put(x, SURFACE_Y - 1, v > 0.5 ? '≈' : v > -0.3 ? '~' : '-', hslCss(SURFACE, L));
+  }
+  for (let y = SURFACE_Y - 1; y < GRID_H; y++) {
+    grid.put(0, y, '|', hslCss(GLASS, L));
+    grid.put(GRID_W - 1, y, '|', hslCss(GLASS, L));
+  }
+  for (let x = 0; x < GRID_W; x++) grid.put(x, GRID_H - 1, x === 0 || x === GRID_W - 1 ? '+' : '=', hslCss(GLASS, L));
+
+  const algae = Math.floor((world.dirt / 100) * 80);
+  for (let i = 0; i < algae; i++) {
+    const x = 1 + Math.floor(hash(i, 1) * (GRID_W - 2));
+    const y = SURFACE_Y + Math.floor(hash(i, 2) * (FLOOR_Y - SURFACE_Y));
+    grid.put(x, y, '~%"'[i % 3], hslCss(ALGAE, L));
+  }
+
+  for (const e of world.eggs) grid.put(e.x, e.y, '.', hslCss(EGG, L));
+  for (const p of world.pellets) grid.put(p.x, p.y, p.id % 2 ? '°' : '·', hslCss(FOOD, L));
+  for (const b of world.bubbles) {
+    grid.put(b.x, b.y, b.y < SURFACE_Y + 3 ? 'O' : Math.floor(b.phase * 10) % 2 ? 'o' : '°', hslCss(BUBBLE, L));
+  }
+
+  for (const f of world.fish) if (f.hidden) drawFish(grid, f, t, L, f.id === ctx.selectedId);
+  const chestOpen = world.chestOpenUntil > t;
+  for (const d of world.decor) drawDecor(grid, d, t, L, chestOpen);
+  for (const f of world.fish) if (!f.hidden) drawFish(grid, f, t, L, f.id === ctx.selectedId);
+}
