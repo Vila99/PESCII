@@ -31,8 +31,11 @@ export function validateWorld(raw: unknown): string | null {
   for (const k of ['fish', 'eggs', 'decor', 'pellets', 'bubbles', 'log']) {
     if (!Array.isArray(raw[k])) return `Campo inválido: ${k}`;
   }
+  for (const k of ['eggs', 'pellets', 'bubbles', 'log']) {
+    if ((raw[k] as unknown[]).some((e) => !isObj(e))) return `Campo inválido: ${k}`;
+  }
   for (const k of ['predator', 'breedAccumMs', 'arrivalInMs']) {
-    if (!isObj(raw[k])) return `Campo inválido: ${k}`;
+    if (!isObj(raw[k]) || Array.isArray(raw[k])) return `Campo inválido: ${k}`;
   }
   if (typeof raw.streakCheckedDay !== 'string') return 'Campo inválido: streakCheckedDay';
   if (typeof raw.lightOn !== 'boolean') return 'Campo inválido: lightOn';
@@ -55,9 +58,14 @@ export function validateWorld(raw: unknown): string | null {
 export function migrate(raw: any, migrations: Record<number, Migration> = MIGRATIONS, target = FORMAT_VERSION): any {
   let current = raw;
   while (current.formatVersion < target) {
-    const step = migrations[current.formatVersion];
-    if (!step) throw new Error(`No hay migración desde la versión ${current.formatVersion}`);
+    const prev: number = current.formatVersion;
+    const step = migrations[prev];
+    if (!step) throw new Error(`No hay migración desde la versión ${prev}`);
     current = step(current);
+    const next = current?.formatVersion;
+    if (typeof next !== 'number' || !(next > prev)) {
+      throw new Error(`La migración desde la versión ${prev} no avanzó`);
+    }
   }
   return current;
 }

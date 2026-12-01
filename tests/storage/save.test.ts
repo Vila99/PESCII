@@ -44,6 +44,28 @@ describe('save format', () => {
     expect(parseWorld(JSON.stringify(raw)).ok).toBe(false);
   });
 
+  it('rejects a migration that does not advance formatVersion', () => {
+    const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
+    const migrations = { 1: (r: any) => ({ ...r }) };
+    expect(parseWorld(JSON.stringify(raw), migrations, 2).ok).toBe(false);
+  });
+
+  it('rejects eggs with non-object elements and names the field', () => {
+    const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
+    raw.eggs = [null];
+    const res = parseWorld(JSON.stringify(raw));
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toContain('eggs');
+  });
+
+  it('rejects predator given as an array and names the field', () => {
+    const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
+    raw.predator = [];
+    const res = parseWorld(JSON.stringify(raw));
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error).toContain('predator');
+  });
+
   it('applies migrations up to the target version', () => {
     const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
     const migrations = { 1: (r: any) => ({ ...r, formatVersion: 2, migrated: true }) };
