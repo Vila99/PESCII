@@ -1,0 +1,52 @@
+import { canClean, canFeed } from '../sim/feeding';
+import { POP_LIMIT, population, type World } from '../sim/world';
+import { formatDuration, msUntilMidnight } from './format';
+
+export interface ControlHandlers {
+  feed(): void;
+  clean(): void;
+  toggleLight(): void;
+  exportWorld(): void;
+  importFile(file: File): void;
+}
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+export function bindControls(h: ControlHandlers): void {
+  $('btn-feed').addEventListener('click', () => h.feed());
+  $('btn-clean').addEventListener('click', () => h.clean());
+  $('btn-light').addEventListener('click', () => h.toggleLight());
+  $('btn-export').addEventListener('click', () => h.exportWorld());
+  const input = $<HTMLInputElement>('file-import');
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    if (file) h.importFile(file);
+    input.value = '';
+  });
+}
+
+export function updateStatus(world: World, now: number): void {
+  const feedBtn = $<HTMLButtonElement>('btn-feed');
+  const fed = !canFeed(world, now);
+  feedBtn.disabled = fed;
+  feedBtn.textContent = fed ? `Comida en ${formatDuration(msUntilMidnight(now))}` : 'Dar de comer';
+  const cleanBtn = $<HTMLButtonElement>('btn-clean');
+  cleanBtn.disabled = !canClean(world, now);
+  cleanBtn.textContent = cleanBtn.disabled ? 'Limpia de nuevo mañana' : 'Limpiar';
+  const light = $<HTMLButtonElement>('btn-light');
+  light.setAttribute('aria-pressed', String(world.lightOn));
+  light.textContent = world.lightOn ? 'Luz nocturna: encendida' : 'Luz nocturna: apagada';
+  $('st-streak').textContent = `♥ ${world.streak}`;
+  $('st-pop').textContent = `Peces ${population(world)}/${POP_LIMIT}`;
+  $('st-dirt').textContent = `Suciedad ${Math.round(world.dirt)}%`;
+}
+
+let toastTimer = 0;
+
+export function showToast(text: string): void {
+  const el = $('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => el.classList.remove('show'), 3000);
+}

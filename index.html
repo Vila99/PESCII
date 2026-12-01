@@ -1,5 +1,49 @@
 <!doctype html>
 <html lang="es">
-  <head><meta charset="UTF-8" /><title>Pecera</title></head>
-  <body><p>Pecera en construcción</p></body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Una pecera ASCII viva: dales de comer una vez al día." />
+    <title>Pecera ASCII</title>
+  </head>
+  <body>
+    <header class="bar">
+      <h1>~ pecera ~</h1>
+      <div class="actions">
+        <button id="btn-feed" type="button">Dar de comer</button>
+        <button id="btn-clean" type="button">Limpiar</button>
+        <button id="btn-light" type="button" aria-pressed="false">Luz nocturna</button>
+        <button id="btn-export" type="button">Exportar</button>
+        <label class="file-btn">Importar<input id="file-import" type="file" accept="application/json,.json" hidden /></label>
+      </div>
+      <div class="status" aria-live="polite">
+        <span id="st-streak"></span><span id="st-pop"></span><span id="st-dirt"></span>
+      </div>
+    </header>
+    <main class="layout">
+      <canvas id="tank" aria-label="Pecera con peces animados en ASCII"></canvas>
+      <aside class="side">
+        <section id="fish-card" class="card" hidden>
+          <h2><input id="fc-name" maxlength="16" aria-label="Nombre del pez" /></h2>
+          <dl id="fc-info"></dl>
+          <button id="fc-close" type="button">Cerrar ficha</button>
+        </section>
+        <section class="card">
+          <h2>Diario</h2>
+          <ol id="journal"></ol>
+        </section>
+        <p class="hint">
+          Clic en la superficie: dar de comer · Clic en un pez: ver su ficha · Arrastra la decoración para moverla ·
+          Tecla G o doble clic en el cristal: dar un golpecito
+        </p>
+      </aside>
+    </main>
+    <dialog id="dlg">
+      <div id="dlg-body"></div>
+      <div class="dlg-actions" id="dlg-actions"></div>
+      <form method="dialog"><button>Cerrar</button></form>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>
