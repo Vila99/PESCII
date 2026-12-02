@@ -11,7 +11,7 @@ export class FishCard {
   private readonly nameInput = document.getElementById('fc-name') as HTMLInputElement;
   private readonly info = document.getElementById('fc-info') as HTMLElement;
 
-  constructor(private readonly getWorld: () => World, private readonly onChange: () => void) {
+  constructor(private readonly getWorld: () => World, private readonly onChange: () => void, private readonly painter?: Painter) {
     this.nameInput.addEventListener('change', () => {
       const f = this.fish();
       const name = this.nameInput.value.trim().slice(0, 16);
@@ -38,6 +38,7 @@ export class FishCard {
     const f = this.fish();
     if (f) this.nameInput.value = f.name;
     this.update();
+    if (this.painter) this.position(this.painter);
   }
 
   private fish(): Fish | undefined {
@@ -54,7 +55,7 @@ export class FishCard {
     let left = c.left + 16 + w < innerWidth ? c.left + 16 : c.left - 16 - w;
     let top = c.top > innerHeight / 2 ? c.top - 16 - h : c.top + 16;
     left = Math.max(8, Math.min(left, innerWidth - w - 8));
-    top = Math.max(56, Math.min(top, innerHeight - h - 8));
+    top = Math.max(document.querySelector('.bar')!.getBoundingClientRect().bottom + 8, Math.min(top, innerHeight - h - 8));
     this.root.style.left = `${Math.round(left)}px`;
     this.root.style.top = `${Math.round(top)}px`;
   }

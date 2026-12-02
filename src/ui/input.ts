@@ -8,13 +8,13 @@ export interface InputHandlers {
   selectFish(id: number | null): void;
   feedAt(x: number): void;
   tapGlass(): void;
-  decorMoved(): void;
+  decorMoved(id: number): void;
   /** Clic en el agua vacía: cierra ficha y paneles abiertos. */
   closePanels(): void;
 }
 
 export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld: () => World, h: InputHandlers): void {
-  let drag: { id: number; offset: number; kind: 'decor' | 'plant' } | null = null;
+  let drag: { id: number; offset: number; kind: 'decor' | 'plant'; moved: boolean } | null = null;
 
   canvas.addEventListener('pointerdown', (e) => {
     const c = painter.cellFromClient(e.clientX, e.clientY);
@@ -26,14 +26,14 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
     }
     const d = decorAt(world, c.x, c.y);
     if (d) {
-      drag = { id: d.id, offset: c.x - d.x, kind: 'decor' };
+      drag = { id: d.id, offset: c.x - d.x, kind: 'decor', moved: false };
       canvas.setPointerCapture(e.pointerId);
       canvas.style.cursor = 'grabbing';
       return;
     }
     const p = plantAt(world, c.x, c.y);
     if (p) {
-      drag = { id: p.id, offset: c.x - p.x, kind: 'plant' };
+      drag = { id: p.id, offset: c.x - p.x, kind: 'plant', moved: false };
       canvas.setPointerCapture(e.pointerId);
       canvas.style.cursor = 'grabbing';
       return;
@@ -56,14 +56,16 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
     const nx = clamp(Math.round(c.x - drag.offset), WATER_LEFT, waterRight(world) - width + 1);
     const dx = nx - d.x;
     d.x = nx;
+    if (dx !== 0) drag.moved = true;
     if (dx !== 0) for (const egg of world.eggs) if (egg.ownerId === d.id) egg.x += dx;
   });
 
   const end = () => {
     if (!drag) return;
+    const { id, moved } = drag;
     drag = null;
     canvas.style.cursor = '';
-    h.decorMoved();
+    if (moved) h.decorMoved(id);
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);

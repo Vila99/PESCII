@@ -41,11 +41,11 @@ let lastUi = 0;
 let lastSave = 0;
 let lastBeat = 0;
 
-const card = new FishCard(() => world, () => persist());
+const card = new FishCard(() => world, () => persist(), painter);
 
-function releaseHidden(): void {
+function releaseHidden(onlyTarget?: number): void {
   for (const f of world.fish) {
-    if (f.hidden || f.hideTarget !== null) {
+    if (onlyTarget !== undefined ? f.hideTarget === onlyTarget : f.hidden || f.hideTarget !== null) {
       f.hidden = false;
       f.hideTarget = null;
       f.mode = 'wander';
@@ -208,6 +208,7 @@ function boot(): void {
   world = loaded.kind === 'ok' && !corrupt ? loaded.world : createInitialWorld(now, (Math.random() * 2 ** 32) >>> 0, dimsForViewport(innerWidth, innerHeight));
   rng = new Rng(world.rngState);
   fitToViewport();
+  painter.resize();
   let resizeTimer = 0;
   window.addEventListener('resize', () => {
     window.clearTimeout(resizeTimer);
@@ -294,9 +295,9 @@ function boot(): void {
     tapGlass: () => {
       if (hasLock) startle(world, Date.now());
     },
-    decorMoved: () => {
+    decorMoved: (id) => {
       if (!hasLock) return;
-      releaseHidden();
+      releaseHidden(id);
       persist();
     },
     closePanels: () => {
