@@ -12,8 +12,14 @@ export interface ControlHandlers {
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
+const compact = window.matchMedia('(max-width: 700px)');
+
 export function bindControls(h: ControlHandlers): void {
-  $('btn-feed').addEventListener('click', () => h.feed());
+  $('btn-feed').addEventListener('click', () => {
+    // En escritorio el botón deshabilitado no hace nada; en móvil el toque muestra el aviso.
+    if ($('btn-feed').getAttribute('aria-disabled') === 'true' && !compact.matches) return;
+    h.feed();
+  });
   $('btn-clean').addEventListener('click', () => h.clean());
   $('btn-light').addEventListener('click', () => h.toggleLight());
 }
@@ -22,26 +28,28 @@ function setText(el: HTMLElement, text: string): void {
   if (el.textContent !== text) el.textContent = text;
 }
 
-const compact = window.matchMedia('(max-width: 700px)');
+/** Cambia el texto visible, el aria-label y el title sin tocar el icono. */
+function setLabel(btn: HTMLElement, text: string, full = text): void {
+  setText(btn.querySelector('.label') as HTMLElement, text);
+  if (btn.getAttribute('aria-label') !== full) btn.setAttribute('aria-label', full);
+  if (btn.title !== full) btn.title = full;
+}
 
 export function updateStatus(world: World, now: number): void {
-  const short = compact.matches;
   const feedBtn = $<HTMLButtonElement>('btn-feed');
   const fed = !canFeed(world, now);
-  feedBtn.disabled = fed;
-  setText(feedBtn, short ? (fed ? `[${formatDuration(msUntilMidnight(now))}]` : feedBtn.dataset.short!) : fed ? `Comida en ${formatDuration(msUntilMidnight(now))}` : 'Dar de comer');
+  if (feedBtn.getAttribute('aria-disabled') !== String(fed)) feedBtn.setAttribute('aria-disabled', String(fed));
+  setLabel(feedBtn, fed ? `Comida en ${formatDuration(msUntilMidnight(now))}` : 'Dar de comer');
   const cleanBtn = $<HTMLButtonElement>('btn-clean');
   cleanBtn.disabled = !canClean(world, now);
-  setText(cleanBtn, short ? cleanBtn.dataset.short! : cleanBtn.disabled ? 'Limpia mañana' : 'Limpiar');
+  setLabel(cleanBtn, cleanBtn.disabled ? 'Limpia mañana' : 'Limpiar');
   const light = $<HTMLButtonElement>('btn-light');
   light.setAttribute('aria-pressed', String(world.lightOn));
-  setText(light, short ? light.dataset.short! : world.lightOn ? 'Luz nocturna: encendida' : 'Luz nocturna: apagada');
-  setText($('btn-journal').querySelector('.lbl') as HTMLElement, short ? $('btn-journal').dataset.short! : 'Diario');
+  setLabel(light, world.lightOn ? 'Luz nocturna: encendida' : 'Luz nocturna: apagada');
   const unread = unreadCount(world.log, world.journalReadAt);
   const badge = $('journal-badge');
   badge.hidden = unread === 0;
   setText(badge, unread > 99 ? '99+' : String(unread));
-  setText($('btn-book').querySelector('.lbl') as HTMLElement, short ? $('btn-book').dataset.short! : 'Bestiario');
   const unseen = unseenCount(world.bestiary);
   const bookBadge = $('book-badge');
   bookBadge.hidden = unseen === 0;

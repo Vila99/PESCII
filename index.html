@@ -7,20 +7,40 @@
     <title>Pecera ASCII</title>
   </head>
   <body>
-    <canvas id="tank" aria-label="Pecera con peces animados en ASCII"></canvas>
+    <div id="tank-wrap">
+      <canvas id="tank" aria-label="Pecera con peces animados en ASCII"></canvas>
+    </div>
+    <div id="scroll-hints" hidden>
+      <button id="scroll-left" class="scroll-arrow" type="button" aria-label="Desplazar la pecera a la izquierda" hidden>◀</button>
+      <button id="scroll-right" class="scroll-arrow" type="button" aria-label="Desplazar la pecera a la derecha" hidden>▶</button>
+    </div>
     <header class="bar">
       <h1>~ PESCII ~</h1>
       <div class="actions">
-        <button id="btn-feed" type="button" data-short="[comer]">Dar de comer</button>
-        <button id="btn-clean" type="button" data-short="[limpiar]">Limpiar</button>
-        <button id="btn-light" type="button" aria-pressed="false" data-short="[luz]">Luz nocturna</button>
-        <button id="btn-journal" type="button" aria-expanded="false" aria-controls="journal-panel" data-short="[diario]">
-          <span class="lbl">Diario</span><span id="journal-badge" class="badge" hidden></span>
+        <button id="btn-feed" type="button" aria-label="Dar de comer" title="Dar de comer">
+          <svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h16a8 7 0 0 1-16 0z"/><path d="M8 4v.01M12 7v.01M16 4v.01"/></svg>
+          <span class="label">Dar de comer</span>
         </button>
-        <button id="btn-book" type="button" aria-expanded="false" aria-controls="book" data-short="[libro]">
-          <span class="lbl">Bestiario</span><span id="book-badge" class="badge" hidden></span>
+        <button id="btn-clean" type="button" aria-label="Limpiar" title="Limpiar">
+          <svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4l-8 8"/><path d="M12 12l-7 1.5c-1 3-1.5 5-2 7.5h9.5c1-2.5 1-5 .5-9z"/><path d="M7 21l1-5M11 21l.5-6"/></svg>
+          <span class="label">Limpiar</span>
         </button>
-        <button id="btn-menu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="Más opciones">⋯</button>
+        <button id="btn-light" type="button" aria-pressed="false" aria-label="Luz nocturna" title="Luz nocturna">
+          <svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="bulb" d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/><path d="M9.5 18.5h5M10.5 21h3"/></svg>
+          <span class="label">Luz nocturna</span>
+        </button>
+        <button id="btn-journal" type="button" aria-expanded="false" aria-controls="journal-panel" aria-label="Diario" title="Diario">
+          <svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="14" height="18" rx="2"/><path d="M3 7.5h5M3 12h5M3 16.5h5M11 8h5M11 12h5"/></svg>
+          <span class="label">Diario</span><span id="journal-badge" class="badge" hidden></span>
+        </button>
+        <button id="btn-book" type="button" aria-expanded="false" aria-controls="book" aria-label="Bestiario" title="Bestiario">
+          <svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z"/><path d="M12 6v14"/><path d="M14.2 11.3c1.2-1.2 3-1.2 4 0-1 1.2-2.8 1.2-4 0zM18.2 11.3l1.3-1v2z"/></svg>
+          <span class="label">Bestiario</span><span id="book-badge" class="badge" hidden></span>
+        </button>
+        <button id="btn-menu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="Más opciones" title="Más opciones">
+          <svg class="ico" aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg>
+          <span class="label">⋯</span>
+        </button>
       </div>
       <div class="status" aria-live="polite">
         <span id="st-streak"></span><span id="st-pop"></span><span id="st-dirt"></span>

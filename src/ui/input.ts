@@ -15,8 +15,12 @@ export interface InputHandlers {
   isBlocked?(): boolean;
 }
 
-export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld: () => World, h: InputHandlers): void {
+const PAN_THRESHOLD = 6;
+
+export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld: () => World, h: InputHandlers, scroller?: HTMLElement): void {
   let drag: { id: number; offset: number; kind: 'decor' | 'plant'; moved: boolean } | null = null;
+  let pan: { pointerId: number; startX: number; startScroll: number; moved: boolean } | null = null;
+  const canPan = () => !!scroller && scroller.scrollWidth > scroller.clientWidth + 1;
 
   canvas.addEventListener('pointerdown', (e) => {
     if (h.isBlocked?.()) return;
@@ -45,11 +49,22 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
       h.feedAt(c.x);
       return;
     }
+    if (scroller && canPan()) {
+      pan = { pointerId: e.pointerId, startX: e.clientX, startScroll: scroller.scrollLeft, moved: false };
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
     h.selectFish(null);
     h.closePanels();
   });
 
   canvas.addEventListener('pointermove', (e) => {
+    if (pan && scroller && e.pointerId === pan.pointerId) {
+      const dx = e.clientX - pan.startX;
+      if (Math.abs(dx) >= PAN_THRESHOLD) pan.moved = true;
+      if (pan.moved) scroller.scrollLeft = pan.startScroll - dx;
+      return;
+    }
     if (!drag) return;
     const c = painter.cellFromClient(e.clientX, e.clientY);
     const world = getWorld();
@@ -64,6 +79,15 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
   });
 
   const end = () => {
+    if (pan) {
+      const tap = !pan.moved;
+      pan = null;
+      if (tap) {
+        h.selectFish(null);
+        h.closePanels();
+      }
+      return;
+    }
     if (!drag) return;
     const { id, moved } = drag;
     drag = null;
@@ -72,6 +96,18 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
+
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (!scroller || !canPan() || h.isBlocked?.()) return;
+      const dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+      if (!dx) return;
+      e.preventDefault();
+      scroller.scrollLeft += dx;
+    },
+    { passive: false },
+  );
 
   canvas.addEventListener('dblclick', (e) => {
     if (h.isBlocked?.()) return;

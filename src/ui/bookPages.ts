@@ -1,5 +1,5 @@
 import type { RareRecord } from '../sim/bestiary';
-import { SPECIES, SPECIES_IDS, type SpeciesId } from '../sim/species';
+import { SPECIES, SPECIES_IDS, type Glyph, type SpeciesId } from '../sim/species';
 import type { World } from '../sim/world';
 
 export const LOG_PER_PAGE = 8;
@@ -67,3 +67,14 @@ const LETTERS: Record<string, string[]> = {
 export const TITLE_ART: string[] = [0, 1, 2, 3, 4].map((row) =>
   [...'BESTIARIO'].map((ch) => LETTERS[ch][row]).join(' ').replace(/#/g, '█').replace(/\./g, ' '),
 );
+
+/** Etapas de vida de la especie con su sprite real: alevín, juvenil, adulto (y inflado en el pez globo). */
+export function stageSprites(species: SpeciesId): Array<{ label: string; glyph: Glyph }> {
+  const sp = SPECIES[species];
+  const list = (['fry', 'juvenile', 'adult'] as const).map((st, i) => ({
+    label: ['alevín', 'juvenil', 'adulto'][i],
+    glyph: { text: sp.sprites[st], mask: sp.masks[st] },
+  }));
+  if (sp.inflated) list.push({ label: 'inflado', glyph: sp.inflated });
+  return list;
+}

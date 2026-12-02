@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LOG_PER_PAGE, buildPages, TITLE_ART, lifespanWeeks, spreadIndexOf, zoneLabel } from '../../src/ui/bookPages';
-import { SPECIES_IDS } from '../../src/sim/species';
+import { LOG_PER_PAGE, buildPages, TITLE_ART, lifespanWeeks, spreadIndexOf, stageSprites, zoneLabel } from '../../src/ui/bookPages';
+import { SPECIES, SPECIES_IDS } from '../../src/sim/species';
 import { createInitialWorld } from '../../src/sim/world';
 
 const T0 = Date.now();
@@ -75,5 +75,22 @@ describe('species facts', () => {
     expect(w).toBeLessThanOrEqual(60);
     for (const r of TITLE_ART) expect(r.length).toBe(w);
     expect(w).toBe(53);
+  });
+});
+
+describe('stageSprites', () => {
+  it.each(SPECIES_IDS)('%s lists fry, juvenile and adult from SPECIES', (id) => {
+    const sp = SPECIES[id];
+    const list = stageSprites(id);
+    expect(list.slice(0, 3).map((s) => s.label)).toEqual(['alevín', 'juvenil', 'adulto']);
+    expect(list[0].glyph).toEqual({ text: sp.sprites.fry, mask: sp.masks.fry });
+    expect(list[1].glyph).toEqual({ text: sp.sprites.juvenile, mask: sp.masks.juvenile });
+    expect(list[2].glyph).toEqual({ text: sp.sprites.adult, mask: sp.masks.adult });
+  });
+  it('only the pufferfish adds an inflated stage', () => {
+    for (const id of SPECIES_IDS) expect(stageSprites(id)).toHaveLength(id === 'pufferfish' ? 4 : 3);
+    const last = stageSprites('pufferfish')[3];
+    expect(last.label).toBe('inflado');
+    expect(last.glyph).toEqual(SPECIES.pufferfish.inflated);
   });
 });

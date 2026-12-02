@@ -1,10 +1,10 @@
 import { EYE, hslCss, type Hsl } from '../render/color';
-import { PORTRAITS, portraitColors } from '../render/portraits';
+import { portraitColors } from '../render/portraits';
 import { RARE_ADJ, discoveryCount, isDiscovered, type RareKind, type RareRecord } from '../sim/bestiary';
 import { RARES } from '../sim/genetics';
 import { SPECIES, SPECIES_IDS, type SpeciesId } from '../sim/species';
 import type { World } from '../sim/world';
-import { TITLE_ART, buildPages, lifespanWeeks, spreadIndexOf, zoneLabel, type BookPage } from './bookPages';
+import { TITLE_ART, buildPages, lifespanWeeks, spreadIndexOf, stageSprites, zoneLabel, type BookPage } from './bookPages';
 
 export interface BookHandlers {
   getWorld(): World;
@@ -275,11 +275,20 @@ export class Book {
 
   private drawSpeciesLeft(body: HTMLElement, id: SpeciesId): void {
     const sp = SPECIES[id];
-    const p = PORTRAITS[id];
+    const colors = portraitColors(id, 'none');
+    const big = glyphBox([sp.sprites.adult], [sp.masks.adult], colors);
+    big.classList.add('sprite-big');
+    const stages = div('stages');
+    for (const st of stageSprites(id)) {
+      const cell = div('stage');
+      cell.append(glyphBox([st.glyph.text], [st.glyph.mask], colors), div('stage-label muted', st.label));
+      stages.append(cell);
+    }
     body.append(
       div('heading', sp.name.toUpperCase()),
       div('spacer'),
-      glyphBox(p.lines, p.mask, portraitColors(id, 'none')),
+      big,
+      stages,
       div('spacer'),
       div('fact', `Vive ~${lifespanWeeks(id)} semanas`),
       div('fact', `Zona: ${zoneLabel(id)}`),

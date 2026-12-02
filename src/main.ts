@@ -25,9 +25,14 @@ import { formatDuration, formatSummary, msUntilMidnight } from './ui/format';
 import { bindInput } from './ui/input';
 import { bindJournal, type JournalControl } from './ui/journal';
 import { bindMenu, type MenuControl } from './ui/menu';
-import { dimsForViewport } from './ui/viewport';
+import { bindScrollView, type ScrollView } from './ui/scrollView';
+import { layoutForViewport } from './ui/viewport';
 
 const canvas = document.getElementById('tank') as HTMLCanvasElement;
+const wrap = document.getElementById('tank-wrap') as HTMLElement;
+const narrowQuery = window.matchMedia('(max-width: 700px)');
+let scrollView: ScrollView;
+let lastCanvasW = 0;
 let grid = new Grid(BASE_DIMS.width, BASE_DIMS.height);
 const painter = new Painter(canvas, grid);
 const lock = createTabLock(localStorage, crypto.randomUUID(), () => Date.now());
@@ -58,23 +63,44 @@ function releaseHidden(onlyTarget?: number): void {
   }
 }
 
-/** En pantallas estrechas el lienzo empieza bajo la barra: se mide su altura y se mide el lienzo real. */
-function viewDims() {
+/** En pantallas estrechas el contenedor empieza bajo la barra: se mide su altura real. */
+function updateBarHeight(): void {
   const bar = document.querySelector('.bar');
   if (bar) document.documentElement.style.setProperty('--bar-h', `${bar.getBoundingClientRect().height}px`);
-  return dimsForViewport(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
+}
+
+function viewLayout() {
+  updateBarHeight();
+  return layoutForViewport(wrap.clientWidth || innerWidth, wrap.clientHeight || innerHeight, narrowQuery.matches);
+}
+
+function viewDims() {
+  return viewLayout().dims;
 }
 
 /** Adapta el mundo a la ventana y crea una rejilla que coincida con sus medidas. */
-function fitToViewport(): boolean {
+function fitToViewport(forceCenter = false): boolean {
+  const layout = viewLayout();
+  if (layout.scrollable) {
+    canvas.style.width = `${layout.canvasCssW}px`;
+    canvas.style.height = `${layout.canvasCssH}px`;
+  } else {
+    canvas.style.width = '';
+    canvas.style.height = '';
+  }
   const before = `${world.width}x${world.height}`;
-  resizeWorld(world, viewDims());
+  resizeWorld(world, layout.dims);
   const changed = before !== `${world.width}x${world.height}`;
   if (changed) releaseHidden();
   if (changed || grid.w !== world.width || grid.h !== world.height) {
     grid = new Grid(world.width, world.height);
     painter.setGrid(grid);
   }
+  painter.resize();
+  const w = layout.scrollable ? layout.canvasCssW : 0;
+  if (forceCenter || w !== lastCanvasW) scrollView.center();
+  else scrollView.update();
+  lastCanvasW = w;
   return changed;
 }
 
@@ -229,16 +255,28 @@ function boot(): void {
   }
   world = loaded.kind === 'ok' && !corrupt ? loaded.world : createInitialWorld(now, (Math.random() * 2 ** 32) >>> 0, viewDims());
   rng = new Rng(world.rngState);
-  fitToViewport();
-  painter.resize();
+  scrollView = bindScrollView(
+    wrap,
+    document.getElementById('scroll-hints') as HTMLElement,
+    document.getElementById('scroll-left') as HTMLButtonElement,
+    document.getElementById('scroll-right') as HTMLButtonElement,
+  );
+  fitToViewport(true);
   let resizeTimer = 0;
-  window.addEventListener('resize', () => {
+  const refit = () => {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
       if (fitToViewport()) persist();
-      else painter.resize();
     }, 250);
-  });
+  };
+  window.addEventListener('resize', refit);
+  const bar = document.querySelector('.bar');
+  if (bar && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      updateBarHeight();
+      refit();
+    }).observe(bar);
+  }
 
   bindControls({
     feed: () => doFeed(),
@@ -337,7 +375,7 @@ function boot(): void {
       journal.close();
       menu.close();
     },
-  });
+  }, wrap);
 
   if (!lock.tryAcquire()) {
     lostLock();
