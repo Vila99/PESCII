@@ -7,6 +7,13 @@ function plant(kind: Plant['kind'], growth: number, seed = 42): Plant {
 }
 
 describe('plantLines', () => {
+  it('fern branches are longer at the bottom than at the top', () => {
+    const p = plant('fern', 1);
+    const lines = plantLines(p, 0);
+    const count = (row: string) => [...row].filter((c) => c !== ' ').length;
+    expect(count(lines[lines.length - 2])).toBeGreaterThanOrEqual(count(lines[1]));
+  });
+
   for (const kind of PLANT_KINDS) {
     for (const growth of [0.05, 0.3, 0.6, 1]) {
       it(`${kind} at growth ${growth} has its declared size`, () => {

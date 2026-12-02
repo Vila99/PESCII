@@ -42,7 +42,7 @@ function fern(p: Plant, w: number, hgt: number, t: number): string[][] {
     const x = fromBase > hgt / 2 ? c + sway : c;
     put(g, x, r, r === 0 ? "'" : '│');
     if (fromBase === 0 || r === 0) continue;
-    const reach = Math.max(1, Math.round(((fromBase / hgt) * (w - 1)) / 2));
+    const reach = Math.max(1, Math.round(((1 - fromBase / hgt) * (w - 1)) / 2));
     const left = (fromBase + Math.floor(h(p.seed, 2) * 2)) % 2 === 0;
     for (let k = 1; k <= reach; k++) {
       const ch = k === reach ? (h(p.seed, 20 + r * 7 + k) > 0.5 ? "'" : ',') : left ? '\\' : '/';
@@ -63,7 +63,7 @@ function broadleaf(p: Plant, w: number, hgt: number, t: number): string[][] {
     const jitter = Math.floor(h(p.seed, 40 + i) * 3) - 1;
     const spread = Math.max(1, Math.round((w / 2) * (1 - i / (leaves + 1))) + jitter);
     const wob = Math.round(Math.sin(t + h(p.seed, i) * 6) * 0.5);
-    const x0 = dir < 0 ? c - spread + wob : c + 1 + wob;
+    const x0 = Math.max(0, Math.min(w - spread, dir < 0 ? c - spread + wob : c + 1 + wob));
     put(g, x0, r, '(');
     for (let k = 1; k < spread - 1; k++) put(g, x0 + k, r, '_');
     put(g, x0 + Math.max(1, spread - 1), r, ')');
