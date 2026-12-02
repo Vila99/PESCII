@@ -1,5 +1,6 @@
 import { decorCenter, decorTop } from './decor';
-import { SURFACE_Y } from './geometry';
+import { SURFACE_Y, floorY } from './geometry';
+import { plantHeight, plantWidth } from './plants';
 import type { Rng } from './rng';
 import type { World } from './world';
 
@@ -31,6 +32,10 @@ export function stepAmbient(world: World, dt: number, rng: Rng): void {
       const n = rng.int(3, 5);
       for (let i = 0; i < n; i++) bubble(world, diver.x + 4 + rng.range(-0.5, 0.5), decorTop(world, diver) + 1 - rng.range(0, 1.5), rng);
     }
+  }
+  for (const p of world.plants) {
+    if (p.kind !== 'kelp' || p.growth <= 0.5 || !rng.chance(dt * 0.04)) continue;
+    bubble(world, p.x + Math.floor((plantWidth(p) - 1) / 2), floorY(world) - plantHeight(p), rng);
   }
   for (const b of world.bubbles) {
     b.y -= b.vy * dt;

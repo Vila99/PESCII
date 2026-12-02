@@ -1,10 +1,12 @@
 import { decorTop, type Decor, type DecorKind } from '../sim/decor';
 import type { Fish } from '../sim/fish';
 import { SURFACE_Y, floorY } from '../sim/geometry';
+import { plantHeight, type Plant, type PlantKind } from '../sim/plants';
 import type { World } from '../sim/world';
 import { EYE, fishColors, hslCss, type Hsl } from './color';
 import type { Grid } from './grid';
 import { decorArt } from './decorArt';
+import { plantLines } from './plantArt';
 import { fishGlyphs } from './sprites';
 
 export interface SceneCtx {
@@ -75,6 +77,33 @@ function drawDecor(world: World, grid: Grid, d: Decor, t: number, light: number,
   });
 }
 
+const PLANT_HUE: Record<PlantKind, Hsl> = {
+  kelp: { h: 75, s: 45, l: 38 },
+  fern: { h: 120, s: 60, l: 42 },
+  broadleaf: { h: 140, s: 50, l: 28 },
+  moss: { h: 85, s: 55, l: 45 },
+};
+
+function plantColor(world: World, p: Plant): Hsl {
+  const base = PLANT_HUE[p.kind];
+  // Brote recién nacido: verde más claro; fondo sucio: amarillea.
+  const l = base.l + (p.growth < 0.3 ? 10 : 0);
+  const h = base.h - (world.dirt > 60 ? 20 : 0);
+  return { h, s: base.s, l };
+}
+
+function drawPlant(world: World, grid: Grid, p: Plant, t: number, light: number): void {
+  const lines = plantLines(p, t);
+  const color = hslCss(plantColor(world, p), light);
+  const top = floorY(world) - plantHeight(p) + 1;
+  lines.forEach((line, i) => {
+    for (let k = 0; k < line.length; k++) {
+      const ch = line[k];
+      if (ch !== ' ') grid.put(p.x + k, top + i, ch, color);
+    }
+  });
+}
+
 function drawFish(grid: Grid, f: Fish, t: number, light: number, selected: boolean): void {
   const g = fishGlyphs(f, t);
   const { primary, secondary } = fishColors(f);
@@ -128,6 +157,7 @@ export function composeScene(world: World, grid: Grid, ctx: SceneCtx): void {
   for (const f of world.fish) if (f.hidden) drawFish(grid, f, t, L, f.id === ctx.selectedId);
   const chestOpen = world.chestOpenUntil > t;
   for (const d of world.decor) drawDecor(world, grid, d, t, L, chestOpen);
+  for (const p of world.plants) drawPlant(world, grid, p, t, L);
   for (const e of world.eggs) grid.put(e.x, e.y, '.', hslCss(EGG, L));
   for (const f of world.fish) if (!f.hidden) drawFish(grid, f, t, L, f.id === ctx.selectedId);
 }
