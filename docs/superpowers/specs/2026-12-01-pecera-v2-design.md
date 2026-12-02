@@ -106,10 +106,10 @@ Tienda para añadir o quitar decoración, muerte de plantas, sonido.
 
 `layoutDecor(width, height, rng)` coloca las piezas sin solapes, dentro del agua y dejando huecos para plantas:
 
-- Siempre: castillo, barco, anémona.
-- Si el ancho ≥ 120: arco. Si el ancho ≥ 90: buzo y cofre juntos.
-- Piedras: entre 3 y `floor(width / 25)` + 2, de tamaños variados.
-- Si el ancho no da para todo, se omiten piezas en orden inverso de prioridad: arco, buzo y cofre, piedras grandes.
+- Presupuesto: las construcciones, contando el hueco de 2 columnas de cada una, ocupan como mucho el 65 % del ancho del agua (`waterRight − WATER_LEFT + 1`); el resto queda para plantas.
+- Siempre: castillo, barco, anémona (el núcleo entra aunque supere el presupuesto en peceras estrechas).
+- Después, por orden de prioridad y solo si caben en el presupuesto: buzo y cofre (juntos), arco y piedras (entre 3 y `floor(width / 25)` + 2 intentos, de tamaños variados).
+- Orden de descarte: primero el arco, luego buzo y cofre, luego las piedras. Ya no hay umbrales fijos de ancho.
 
 ### Arrastre
 

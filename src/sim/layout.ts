@@ -1,12 +1,14 @@
 import { DECOR_DEFS, DECOR_NAMES, type Decor, type DecorKind } from './decor';
 import { waterRight, WATER_LEFT } from './geometry';
 import { newId } from './ids';
-import { PLANT_DEFS, PLANT_KINDS, makePlant, plantLimit, type Plant } from './plants';
+import { PLANT_KINDS, makePlant, plantLimit, type Plant } from './plants';
 import type { Rng } from './rng';
 import type { World } from './world';
 
 /** Separación mínima entre piezas; el espacio sobrante se reparte al azar. */
 const GAP = 2;
+/** Fracción máxima del ancho del agua que ocupan las construcciones. */
+const DECOR_BUDGET = 0.65;
 
 /** Columnas ocupadas en el fondo por construcciones (y plantas desde la Task 4). */
 export function footprints(world: World): Array<{ id: number; x0: number; x1: number }> {
@@ -39,23 +41,19 @@ export function isFree(world: World, x0: number, x1: number, ignoreId?: number):
 export function layoutDecor(world: World, rng: Rng, keepAnemoneX?: number): Decor[] {
   const width = world.width;
   const wanted: DecorKind[] = ['castle', 'shipwreck', 'anemone'];
-  if (width >= 90) wanted.push('diver', 'chest');
-  if (width >= 120) wanted.push('arch');
 
   const avail = waterRight(world) - WATER_LEFT + 1;
   const total = (ks: DecorKind[]) => ks.reduce((s, k) => s + DECOR_DEFS[k].width + GAP, 0);
-  // Si no cabe todo, se omiten piezas en orden inverso de prioridad: arco, buzo y cofre.
-  for (const k of ['arch', 'diver', 'chest'] as const) {
-    if (total(wanted) > avail && wanted.includes(k)) wanted.splice(wanted.lastIndexOf(k), 1);
-  }
-  // Las piedras rellenan el hueco que dejan las piezas grandes.
+  // Las construcciones (con sus huecos) ocupan como mucho el 65 % del agua; el resto es para plantas.
+  // El núcleo siempre entra; después, por prioridad: buzo y cofre (pareja), arco y piedras.
+  const budget = avail * DECOR_BUDGET;
+  if (total([...wanted, 'diver', 'chest']) <= budget) wanted.push('diver', 'chest');
+  if (total([...wanted, 'arch']) <= budget) wanted.push('arch');
   const stones = Math.max(3, Math.floor(width / 25) + 2);
   for (let i = 0; i < stones; i++) {
     const kind = rng.pick(['stoneS', 'stoneM', 'stoneL'] as const);
-    // Se reserva parte del fondo para las plantas: las piedras no lo llenan entero.
-    const room = avail * 0.7;
-    if (total([...wanted, kind]) <= room) wanted.push(kind);
-    else if (total([...wanted, 'stoneS']) <= room) wanted.push('stoneS');
+    if (total([...wanted, kind]) <= budget) wanted.push(kind);
+    else if (total([...wanted, 'stoneS']) <= budget) wanted.push('stoneS');
   }
 
   // Orden visual: mezcla, pero el buzo va pegado al cofre.
@@ -94,16 +92,22 @@ export function layoutPlants(world: World, rng: Rng): Plant[] {
   const saved = world.plants;
   world.plants = placed;
   // Primera pasada: solo huecos libres. Segunda: si el fondo está lleno de construcciones,
-  // las plantas se asientan entre ellas aceptando solape visual (nunca entre plantas).
+  // solo si no se llega al mínimo de 8, las plantas se asientan entre construcciones
+  // aceptando solape visual (nunca entre plantas).
   for (const strict of [true, false]) {
-    for (let tries = 0; placed.length < target && tries < target * 20; tries++) {
+    const goal = strict ? target : Math.min(target, 8);
+    for (let tries = 0; placed.length < goal && tries < target * 80; tries++) {
       const kind = rng.pick(PLANT_KINDS);
-      const def = PLANT_DEFS[kind];
-      const x = rng.int(WATER_LEFT, waterRight(world) - def.widthRange[1]);
-      const x1 = x + def.widthRange[1] - 1;
+      const plant = makePlant(world, rng, kind, 0, rng.range(0.2, 1));
       const others = strict ? footprints(world) : placed.map((p) => ({ x0: p.x, x1: p.x + p.maxWidth - 1 }));
-      if (!others.every((f) => x1 < f.x0 || x > f.x1)) continue;
-      placed.push(makePlant(world, rng, kind, x, rng.range(0.2, 1)));
+      // Posiciones válidas para esta planta; se elige una al azar entre ellas.
+      const valid: number[] = [];
+      for (let x = WATER_LEFT; x + plant.maxWidth - 1 <= waterRight(world); x++) {
+        if (others.every((f) => x + plant.maxWidth - 1 < f.x0 || x > f.x1)) valid.push(x);
+      }
+      if (valid.length === 0) continue;
+      plant.x = rng.pick(valid);
+      placed.push(plant);
     }
   }
   world.plants = saved;

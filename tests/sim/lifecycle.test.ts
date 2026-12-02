@@ -15,6 +15,7 @@ function bareWorld(): World {
   const w = createInitialWorld(T0, 7);
   w.fish = [];
   w.eggs = [];
+  w.plants = []; // la absorción de las plantas se prueba en plants.test.ts
   return w;
 }
 
