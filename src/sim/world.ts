@@ -3,7 +3,8 @@ import { makeFish, type Fish } from './fish';
 import { randomGenes, type Genes } from './genetics';
 import { newId } from './ids';
 import { BASE_DIMS, SURFACE_Y, WATER_LEFT, floorY, waterArea, waterRight, type Dims } from './geometry';
-import { layoutDecor } from './layout';
+import { layoutDecor, layoutPlants } from './layout';
+import type { Plant } from './plants';
 import { randomName } from './names';
 import { Rng } from './rng';
 import { SPECIES, SPECIES_IDS, lifespanMs, type SpeciesId } from './species';
@@ -67,6 +68,8 @@ export interface World {
   fish: Fish[];
   eggs: Egg[];
   decor: Decor[];
+  plants: Plant[];
+  plantAccumMs: number;
   pellets: Pellet[];
   bubbles: Bubble[];
   dirt: number;
@@ -143,6 +146,8 @@ export function createInitialWorld(now: number, seed: number, dims: Dims = BASE_
     fish: [],
     eggs: [],
     decor: [],
+    plants: [],
+    plantAccumMs: 0,
     pellets: [],
     bubbles: [],
     dirt: 0,
@@ -162,6 +167,7 @@ export function createInitialWorld(now: number, seed: number, dims: Dims = BASE_
     animTime: 0,
   };
   world.decor = layoutDecor(world, rng);
+  world.plants = layoutPlants(world, rng);
   for (const id of SPECIES_IDS) {
     const sp = SPECIES[id];
     const count = sp.predator ? 1 : 2;

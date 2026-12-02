@@ -3,6 +3,7 @@ import { stageOf, type Fish } from './fish';
 import { inheritGenes, randomGenes } from './genetics';
 import { clamp } from './geometry';
 import { eggAnchors } from './hiding';
+import { plantAbsorbPerDay, stepPlants } from './plants';
 import type { Rng } from './rng';
 import { SPECIES, SPECIES_IDS, lifespanMs, type SpeciesId } from './species';
 import { DAY, HOUR } from './time';
@@ -36,6 +37,7 @@ export function stepLife(world: World, dtMs: number, now: number, rng: Rng, summ
   ageAndHunger(world, dtMs, now, summary);
   hatchEggs(world, dtMs, now, rng, summary);
   updateDirt(world, dtMs);
+  stepPlants(world, dtMs, now, rng);
   breed(world, dtMs, now, rng);
   restock(world, dtMs, now, rng, summary);
   return summary;
@@ -96,7 +98,7 @@ function updateDirt(world: World, dtMs: number): void {
     kept.push(p);
   }
   world.pellets = kept;
-  const perDay = 6 + 0.3 * population(world) + 0.5 * 24 * floorPellets - 2 * cleaners;
+  const perDay = 6 + 0.3 * population(world) + 0.5 * 24 * floorPellets - 2 * cleaners - plantAbsorbPerDay(world);
   world.dirt = clamp(world.dirt + perDay * (dtMs / DAY), 0, 100);
 }
 
