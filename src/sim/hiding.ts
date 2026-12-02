@@ -12,7 +12,7 @@ export interface HideSpot {
   capacity: number;
 }
 
-/** Puntos de escondite de todas las piezas con capacidad (las plantas se añaden en la Task 4). */
+/** Puntos de escondite de todas las piezas con capacidad. */
 export function hideSpots(world: World): HideSpot[] {
   const out: HideSpot[] = [];
   for (const d of world.decor) {
@@ -29,7 +29,7 @@ export function hideSpots(world: World): HideSpot[] {
   return out;
 }
 
-/** Zonas donde se pegan los huevos: piedras medianas y grandes (y plantas desde la Task 4). */
+/** Zonas donde se pegan los huevos: piedras medianas y grandes. */
 export function eggAnchors(world: World): Array<{ x0: number; x1: number; y0: number; y1: number; ownerId: number }> {
   const stones = world.decor
     .filter((d) => d.kind === 'stoneM' || d.kind === 'stoneL')

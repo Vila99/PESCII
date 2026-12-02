@@ -75,24 +75,29 @@ export function plantAbsorbPerDay(world: World): number {
   return world.plants.reduce((s, p) => s + (p.growth >= 0.5 ? PLANT_DEFS[p.kind].absorbPerDay : 0), 0);
 }
 
+function juntoA(name: string): string {
+  if (name === 'el fondo') return 'en el fondo';
+  if (name.startsWith('el ')) return `junto al ${name.slice(3)}`;
+  return `junto a ${name}`;
+}
+
 function trySprout(world: World, parent: Plant, now: number, rng: Rng): void {
   if (world.plants.length >= plantLimit(world)) return;
   const def = PLANT_DEFS[parent.kind];
-  const width = def.widthRange[1];
-  // Primero huecos totalmente libres; si el fondo está lleno de construcciones, entre ellas
-  // (solape visual aceptado), pero nunca encima de otra planta.
-  for (const strict of [true, false]) {
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const x = Math.round(parent.x + rng.int(-8, 8));
-      const x1 = x + width - 1;
-      if (x < WATER_LEFT || x1 > waterRight(world)) continue;
-      const others = strict ? footprints(world) : world.plants.map((p) => ({ x0: p.x, x1: p.x + p.maxWidth - 1 }));
-      if (others.some((f) => !(x1 < f.x0 || x > f.x1))) continue;
-      const child = makePlant(world, rng, parent.kind, x, 0.05);
-      world.plants.push(child);
-      addLog(world, now, 'birth', `Brotó ${def.name} junto a ${nearestDecorName(world, x)}`);
-      return;
-    }
+  // Las dimensiones del hijo se fijan primero: su huella adulta decide si cabe.
+  const child = makePlant(world, rng, parent.kind, 0, 0.05);
+  const others = footprints(world);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const right = rng.chance(0.5);
+    const gap = rng.int(0, 8);
+    const x = right ? parent.x + parent.maxWidth + gap : parent.x - gap - child.maxWidth;
+    const x1 = x + child.maxWidth - 1;
+    if (x < WATER_LEFT || x1 > waterRight(world)) continue;
+    if (others.some((f) => !(x1 < f.x0 || x > f.x1))) continue;
+    child.x = x;
+    world.plants.push(child);
+    addLog(world, now, 'birth', `Brotó ${def.name} ${juntoA(nearestDecorName(world, x))}`);
+    return;
   }
 }
 

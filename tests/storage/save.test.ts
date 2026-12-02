@@ -116,3 +116,27 @@ describe('load and save', () => {
     expect(exportFilename(T0)).toBe('mi-pecera-2026-12-01.json');
   });
 });
+
+describe('range validation of imported worlds', () => {
+  const mutated = (fn: (raw: any) => void) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
+    fn(raw);
+    return parseWorld(JSON.stringify(raw)).ok;
+  };
+  it('rejects absurd plant sizes', () => {
+    expect(mutated((r) => { r.plants[0].maxWidth = 1e9; })).toBe(false);
+  });
+  it('rejects absurd accumulators', () => {
+    expect(mutated((r) => { r.plantAccumMs = 1e300; })).toBe(false);
+    expect(mutated((r) => { r.breedAccumMs.guppy = 1e300; })).toBe(false);
+  });
+  it('rejects too many plants', () => {
+    expect(mutated((r) => { r.plants = Array.from({ length: 100 }, () => ({ ...r.plants[0] })); })).toBe(false);
+  });
+  it('rejects non-integer dimensions', () => {
+    expect(mutated((r) => { r.width = 120.5; })).toBe(false);
+  });
+  it('accepts a normal world', () => {
+    expect(mutated(() => {})).toBe(true);
+  });
+});

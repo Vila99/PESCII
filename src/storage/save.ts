@@ -1,8 +1,9 @@
 import { DECOR_DEFS } from '../sim/decor';
 import { SPECIES } from '../sim/species';
 import { FORMAT_VERSION, type World } from '../sim/world';
-import { MAX_COLS, MAX_ROWS, MIN_COLS, MIN_ROWS } from '../sim/geometry';
-import { PLANT_DEFS } from '../sim/plants';
+import { MAX_COLS, MAX_ROWS, MIN_COLS, MIN_ROWS, WATER_LEFT } from '../sim/geometry';
+import { DAY } from '../sim/time';
+import { PLANT_DEFS, type PlantKind } from '../sim/plants';
 import { migrateV1toV2 } from './migrations';
 
 export const SAVE_KEY = 'pecera.world';
@@ -43,6 +44,18 @@ export function validateWorld(raw: unknown): string | null {
   }
   if ((raw.width as number) < MIN_COLS || (raw.width as number) > MAX_COLS) return 'Campo inválido: width';
   if ((raw.height as number) < MIN_ROWS || (raw.height as number) > MAX_ROWS) return 'Campo inválido: height';
+  if (!Number.isInteger(raw.width) || !Number.isInteger(raw.height)) return 'Campo inválido: width';
+  if ((raw.plantAccumMs as number) < 0 || (raw.plantAccumMs as number) >= DAY) return 'Campo inválido: plantAccumMs';
+  for (const k of ['breedAccumMs', 'arrivalInMs']) {
+    for (const v of Object.values(raw[k] as Record<string, unknown>)) {
+      if (!isNum(v) || v < 0 || v > DAY * 2) return `Campo inválido: ${k}`;
+    }
+  }
+  for (const k of ['diverTimer', 'chestTimer']) {
+    const v = raw[k] as number;
+    if (v < -1 || v > 3600) return `Campo inválido: ${k}`;
+  }
+  if ((raw.plants as unknown[]).length > Math.floor(MAX_COLS / 6)) return 'Campo inválido: plants';
   if (typeof raw.streakCheckedDay !== 'string') return 'Campo inválido: streakCheckedDay';
   for (const k of ['lastFedDay', 'lastCleanedDay']) {
     if (raw[k] !== null && typeof raw[k] !== 'string') return `Campo inválido: ${k}`;
@@ -64,6 +77,14 @@ export function validateWorld(raw: unknown): string | null {
     if (
       !isObj(p) || !isNum(p.id) || !isNum(p.x) || !isNum(p.seed) || !isNum(p.growth) ||
       !isNum(p.maxHeight) || !isNum(p.maxWidth) || typeof p.kind !== 'string' || !Object.hasOwn(PLANT_DEFS, p.kind)
+    ) return 'Hay una planta con datos inválidos';
+    const [h0, h1] = PLANT_DEFS[p.kind as PlantKind].heightRange;
+    const [w0, w1] = PLANT_DEFS[p.kind as PlantKind].widthRange;
+    if (
+      (p.growth as number) < 0 || (p.growth as number) > 1 ||
+      (p.maxHeight as number) < h0 || (p.maxHeight as number) > h1 ||
+      (p.maxWidth as number) < w0 || (p.maxWidth as number) > w1 ||
+      (p.x as number) < WATER_LEFT || (p.x as number) > (raw.width as number)
     ) return 'Hay una planta con datos inválidos';
   }
   return null;

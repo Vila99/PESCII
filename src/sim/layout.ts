@@ -10,7 +10,7 @@ const GAP = 2;
 /** Fracción máxima del ancho del agua que ocupan las construcciones. */
 const DECOR_BUDGET = 0.65;
 
-/** Columnas ocupadas en el fondo por construcciones (y plantas desde la Task 4). */
+/** Columnas ocupadas en el fondo por construcciones. */
 export function footprints(world: World): Array<{ id: number; x0: number; x1: number }> {
   const out = world.decor.map((d) => ({ id: d.id, x0: d.x, x1: d.x + DECOR_DEFS[d.kind].width - 1 }));
   // Las plantas ocupan su huella adulta para no pisarse al crecer.

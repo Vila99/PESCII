@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { hideSpots } from '../../src/sim/hiding';
-import { layoutPlants } from '../../src/sim/layout';
+import { footprints, layoutPlants } from '../../src/sim/layout';
 import { stepLife } from '../../src/sim/lifecycle';
 import { makePlant, plantHideCapacity, plantHeight, plantLimit, plantWidth, stepPlants, type Plant } from '../../src/sim/plants';
 import { Rng } from '../../src/sim/rng';
+import { DECOR_DEFS } from '../../src/sim/decor';
 import { DAY } from '../../src/sim/time';
 import { createInitialWorld, type World } from '../../src/sim/world';
 
@@ -83,5 +84,66 @@ describe('plants', () => {
     stepLife(a, DAY, NOON + DAY, new Rng(1));
     stepLife(b, DAY, NOON + DAY, new Rng(1));
     expect(a.dirt).toBeLessThan(b.dirt);
+  });
+});
+
+describe('sprouting placement', () => {
+  for (const dims of [{ width: 120, height: 40 }, { width: 228, height: 64 }]) {
+    it(`never overlaps constructions or plants on ${dims.width}x${dims.height}`, () => {
+      const w = createInitialWorld(NOON, 5, dims);
+      w.plants = w.plants.slice(0, 4);
+      const initial = new Set(w.plants.map((p) => p.id));
+      const rng = new Rng(11);
+      for (const p of w.plants) p.growth = 1;
+      for (let d = 1; d <= 120; d++) {
+        stepPlants(w, DAY, NOON + d * DAY, rng);
+        for (const p of w.plants) p.growth = 1;
+      }
+      const sprouted = w.plants.filter((p) => !initial.has(p.id));
+      expect(sprouted.length).toBeGreaterThan(0);
+      for (const c of sprouted) {
+        for (const d of w.decor) {
+          const x1 = d.x + DECOR_DEFS[d.kind].width - 1;
+          expect(c.x + c.maxWidth - 1 < d.x || c.x > x1).toBe(true);
+        }
+      }
+      for (const a of w.plants) for (const b of w.plants) {
+        if (a !== b) expect(a.x + a.maxWidth - 1 < b.x || a.x > b.x + b.maxWidth - 1).toBe(true);
+      }
+      expect(w.plants.length).toBeLessThanOrEqual(plantLimit(w));
+      expect(footprints(w).length).toBe(w.decor.length + w.plants.length);
+    });
+  }
+
+  it('sprouts on both sides of the parent', () => {
+    let left = 0;
+    let right = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const w = createInitialWorld(NOON, 5);
+      w.decor = [];
+      const parent = makePlant(w, new Rng(1), 'fern', 55, 1);
+      w.plants = [parent];
+      const rng = new Rng(seed);
+      for (let d = 1; d <= 60 && w.plants.length < 2; d++) stepPlants(w, DAY, NOON + d * DAY, rng);
+      for (const c of w.plants.slice(1)) {
+        if (c.x < parent.x) left++;
+        else right++;
+      }
+    }
+    expect(left).toBeGreaterThan(0);
+    expect(right).toBeGreaterThan(0);
+  });
+
+  it('logs correct Spanish', () => {
+    const w = createInitialWorld(NOON, 5);
+    w.plants = [];
+    w.decor = [{ id: 999, kind: 'castle', x: 100 }];
+    const rng = new Rng(3);
+    for (let i = 0; i < 4; i++) w.plants.push(makePlant(w, rng, 'fern', 10 + i * 25, 1));
+    for (let d = 1; d <= 120; d++) stepPlants(w, DAY, NOON + d * DAY, rng);
+    const texts = w.log.filter((e) => e.text.startsWith('Brotó')).map((e) => e.text);
+    expect(texts.length).toBeGreaterThan(0);
+    expect(texts.some((t) => t.includes('junto al '))).toBe(true);
+    expect(texts.every((t) => !t.includes('junto a el '))).toBe(true);
   });
 });
