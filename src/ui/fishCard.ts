@@ -1,4 +1,5 @@
-import { stageOf, type Fish } from '../sim/fish';
+import type { Painter } from '../render/painter';
+import { spriteWidth, stageOf, type Fish } from '../sim/fish';
 import { SPECIES } from '../sim/species';
 import type { World } from '../sim/world';
 import { formatAgeDays } from './format';
@@ -20,6 +21,11 @@ export class FishCard {
       }
     });
     document.getElementById('fc-close')!.addEventListener('click', () => this.show(null));
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || this.selectedId === null) return;
+      if ((document.getElementById('dlg') as HTMLDialogElement).open) return;
+      this.show(null);
+    });
   }
 
   get selected(): number | null {
@@ -36,6 +42,21 @@ export class FishCard {
 
   private fish(): Fish | undefined {
     return this.getWorld().fish.find((f) => f.id === this.selectedId);
+  }
+
+  /** Coloca la tarjeta junto al pez seleccionado (barato: solo left/top). */
+  position(painter: Painter): void {
+    const f = this.fish();
+    if (!f || this.root.hidden) return;
+    const w = this.root.offsetWidth || 240;
+    const h = this.root.offsetHeight || 200;
+    const c = painter.cellToClient(f.x + spriteWidth(f, this.getWorld().animTime) / 2, f.y);
+    let left = c.left + 16 + w < innerWidth ? c.left + 16 : c.left - 16 - w;
+    let top = c.top > innerHeight / 2 ? c.top - 16 - h : c.top + 16;
+    left = Math.max(8, Math.min(left, innerWidth - w - 8));
+    top = Math.max(56, Math.min(top, innerHeight - h - 8));
+    this.root.style.left = `${Math.round(left)}px`;
+    this.root.style.top = `${Math.round(top)}px`;
   }
 
   update(): void {

@@ -7,37 +7,38 @@
     <title>Pecera ASCII</title>
   </head>
   <body>
+    <canvas id="tank" aria-label="Pecera con peces animados en ASCII"></canvas>
     <header class="bar">
       <h1>~ pecera ~</h1>
       <div class="actions">
-        <button id="btn-feed" type="button">Dar de comer</button>
-        <button id="btn-clean" type="button">Limpiar</button>
-        <button id="btn-light" type="button" aria-pressed="false">Luz nocturna</button>
-        <button id="btn-export" type="button">Exportar</button>
-        <label class="file-btn">Importar<input id="file-import" type="file" accept="application/json,.json" hidden /></label>
+        <button id="btn-feed" type="button" data-short="[comer]">Dar de comer</button>
+        <button id="btn-clean" type="button" data-short="[limpiar]">Limpiar</button>
+        <button id="btn-light" type="button" aria-pressed="false" data-short="[luz]">Luz nocturna</button>
+        <button id="btn-journal" type="button" aria-expanded="false" aria-controls="journal-panel" data-short="[diario]">
+          <span class="lbl">Diario</span><span id="journal-badge" class="badge" hidden></span>
+        </button>
+        <button id="btn-menu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="Más opciones">⋯</button>
       </div>
       <div class="status" aria-live="polite">
         <span id="st-streak"></span><span id="st-pop"></span><span id="st-dirt"></span>
       </div>
     </header>
-    <main class="layout">
-      <canvas id="tank" aria-label="Pecera con peces animados en ASCII"></canvas>
-      <aside class="side">
-        <section id="fish-card" class="card" hidden>
-          <h2><input id="fc-name" maxlength="16" aria-label="Nombre del pez" /></h2>
-          <dl id="fc-info"></dl>
-          <button id="fc-close" type="button">Cerrar ficha</button>
-        </section>
-        <section class="card">
-          <h2>Diario</h2>
-          <ol id="journal"></ol>
-        </section>
-        <p class="hint">
-          Clic en la superficie: dar de comer · Clic en un pez: ver su ficha · Arrastra la decoración para moverla ·
-          Tecla G o doble clic en el cristal: dar un golpecito
-        </p>
-      </aside>
-    </main>
+    <div id="menu" role="menu" hidden>
+      <button id="menu-export" type="button" role="menuitem">Exportar</button>
+      <button id="menu-import" type="button" role="menuitem">Importar</button>
+      <input id="file-import" type="file" accept="application/json,.json" hidden />
+      <button id="menu-fullscreen" type="button" role="menuitem">Pantalla completa</button>
+      <button id="menu-help" type="button" role="menuitem">Ayuda</button>
+    </div>
+    <section id="journal-panel" class="panel" tabindex="-1" aria-label="Diario" hidden>
+      <h2>Diario</h2>
+      <ol id="journal"></ol>
+    </section>
+    <section id="fish-card" class="float-card" hidden>
+      <h2><input id="fc-name" maxlength="16" aria-label="Nombre del pez" /></h2>
+      <dl id="fc-info"></dl>
+      <button id="fc-close" type="button" aria-label="Cerrar ficha">×</button>
+    </section>
     <dialog id="dlg">
       <div id="dlg-body"></div>
       <div class="dlg-actions" id="dlg-actions"></div>

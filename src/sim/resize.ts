@@ -1,5 +1,4 @@
 import { DECOR_DEFS } from './decor';
-import { plantWidth } from './plants';
 import { spriteWidth } from './fish';
 import { clamp, floorY, SURFACE_Y, waterRight, WATER_LEFT, type Dims } from './geometry';
 import type { World } from './world';
@@ -28,7 +27,7 @@ export function resizeWorld(world: World, dims: Dims): void {
     d.x = Math.round(clamp(sx(d.x), WATER_LEFT, newRight - DECOR_DEFS[d.kind].width + 1));
   }
   for (const p of world.plants) {
-    p.x = Math.round(clamp(sx(p.x), WATER_LEFT, newRight - plantWidth(p) + 1));
+    p.x = Math.round(clamp(sx(p.x), WATER_LEFT, newRight - p.maxWidth + 1));
   }
   for (const e of world.eggs) {
     e.x = clamp(sx(e.x), WATER_LEFT, newRight);

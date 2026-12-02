@@ -45,6 +45,16 @@ describe('resizeWorld', () => {
     expect(w.pellets[0].y).toBe(floorY(w));
   });
 
+  it('keeps a right-edge plant inside the wall even at full growth', () => {
+    const w = createInitialWorld(T0, 5);
+    const p = w.plants[0];
+    p.growth = 0.1;
+    p.x = waterRight(w) - p.maxWidth + 1;
+    resizeWorld(w, { width: 80, height: 40 });
+    p.growth = 1;
+    expect(p.x + p.maxWidth - 1).toBeLessThanOrEqual(waterRight(w));
+  });
+
   it('is a no-op for the same dims', () => {
     const w = createInitialWorld(T0, 5);
     const before = structuredClone(w);

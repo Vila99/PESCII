@@ -8,10 +8,23 @@ export class Painter {
   private cellH = 16;
   private fontPx = 12;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly grid: Grid) {
+  constructor(private readonly canvas: HTMLCanvasElement, private grid: Grid) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas 2D no disponible');
     this.ctx = ctx;
+  }
+
+  setGrid(grid: Grid): void {
+    this.grid = grid;
+    this.resize();
+  }
+
+  cellToClient(x: number, y: number): { left: number; top: number } {
+    const r = this.canvas.getBoundingClientRect();
+    return {
+      left: r.left + ((x + 0.5) / this.grid.w) * r.width,
+      top: r.top + ((y + 0.5) / this.grid.h) * r.height,
+    };
   }
 
   resize(): void {

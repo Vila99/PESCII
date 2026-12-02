@@ -7,6 +7,7 @@ import { startle } from './sim/behavior';
 import { catchUp, type CatchupSummary } from './sim/catchup';
 import { clean, feed } from './sim/feeding';
 import { BASE_DIMS } from './sim/geometry';
+import { resizeWorld } from './sim/resize';
 import { Rng } from './sim/rng';
 import { tickWorld } from './sim/tick';
 import { daylight, isNight } from './sim/time';
@@ -20,15 +21,18 @@ import { showDialog } from './ui/dialog';
 import { FishCard } from './ui/fishCard';
 import { formatDuration, formatSummary, msUntilMidnight } from './ui/format';
 import { bindInput } from './ui/input';
-import { renderJournal } from './ui/journal';
+import { bindJournal, type JournalControl } from './ui/journal';
+import { bindMenu, type MenuControl } from './ui/menu';
+import { dimsForViewport } from './ui/viewport';
 
 const canvas = document.getElementById('tank') as HTMLCanvasElement;
-const journalEl = document.getElementById('journal') as HTMLElement;
-const grid = new Grid(BASE_DIMS.width, BASE_DIMS.height);
+let grid = new Grid(BASE_DIMS.width, BASE_DIMS.height);
 const painter = new Painter(canvas, grid);
 const lock = createTabLock(localStorage, crypto.randomUUID(), () => Date.now());
 
 let world: World;
+let journal: JournalControl;
+let menu: MenuControl;
 let rng: Rng;
 let running = false;
 let hasLock = false;
@@ -38,6 +42,31 @@ let lastSave = 0;
 let lastBeat = 0;
 
 const card = new FishCard(() => world, () => persist());
+
+function releaseHidden(): void {
+  for (const f of world.fish) {
+    if (f.hidden || f.hideTarget !== null) {
+      f.hidden = false;
+      f.hideTarget = null;
+      f.mode = 'wander';
+      f.tx = f.x;
+      f.ty = f.y;
+    }
+  }
+}
+
+/** Adapta el mundo a la ventana y crea una rejilla que coincida con sus medidas. */
+function fitToViewport(): boolean {
+  const before = `${world.width}x${world.height}`;
+  resizeWorld(world, dimsForViewport(innerWidth, innerHeight));
+  const changed = before !== `${world.width}x${world.height}`;
+  if (changed) releaseHidden();
+  if (changed || grid.w !== world.width || grid.h !== world.height) {
+    grid = new Grid(world.width, world.height);
+    painter.setGrid(grid);
+  }
+  return changed;
+}
 
 function persist(): void {
   if (!hasLock) return;
@@ -65,11 +94,12 @@ function frame(ts: number): void {
   const light = sceneLight(now);
   composeScene(world, grid, { light, selectedId: card.selected });
   painter.draw(waterColor(light, world.dirt));
+  card.position(painter);
   if (ts - lastUi > 500) {
     lastUi = ts;
     updateStatus(world, now);
     card.update();
-    renderJournal(journalEl, world.log);
+    journal.refresh();
   }
   if (ts - lastBeat > 2000) {
     lastBeat = ts;
@@ -122,9 +152,10 @@ function recoverCorrupt(raw: string, error: string): void {
   } catch {
     kept = false;
   }
-  world = createInitialWorld(Date.now(), (Math.random() * 2 ** 32) >>> 0);
+  world = createInitialWorld(Date.now(), (Math.random() * 2 ** 32) >>> 0, dimsForViewport(innerWidth, innerHeight));
   rng = new Rng(world.rngState);
   card.show(null);
+  fitToViewport();
   showDialog(
     'No se pudo leer tu pecera',
     [
@@ -140,7 +171,7 @@ function recoverCorrupt(raw: string, error: string): void {
 function resume(): void {
   showSummary(catchUp(world, Date.now(), rng));
   updateStatus(world, Date.now());
-  renderJournal(journalEl, world.log);
+  journal.refresh();
 }
 
 function doFeed(x?: number): void {
@@ -158,7 +189,9 @@ function welcomeFirstVisit(): void {
   showDialog('Tu nueva pecera', [
     'Viven aquí guppys, peces payaso, peces ángel, peces globo, gambas, caracoles y un pez espada.',
     'Dales de comer una vez al día: pulsa «Dar de comer» o haz clic en la superficie del agua.',
-    'Haz clic en un pez para ver su ficha y ponerle nombre. Arrastra la decoración para moverla.',
+    'Haz clic en un pez para ver su ficha y ponerle nombre. Arrastra las construcciones y las plantas para moverlas.',
+    'Abre el Diario arriba para ver lo que pasa.',
+    'En ⋯ tienes exportar, importar, pantalla completa y ayuda.',
     'Pulsa G o haz doble clic en el cristal para dar un golpecito.',
     'La pecera sigue viva aunque cierres la pestaña. ¡Vuelve mañana!',
   ]);
@@ -172,10 +205,17 @@ function boot(): void {
     const bad = dryRun(loaded.world);
     if (bad) corrupt = { raw: localStorage.getItem(SAVE_KEY) ?? '', error: bad };
   }
-  world = loaded.kind === 'ok' && !corrupt ? loaded.world : createInitialWorld(now, (Math.random() * 2 ** 32) >>> 0);
+  world = loaded.kind === 'ok' && !corrupt ? loaded.world : createInitialWorld(now, (Math.random() * 2 ** 32) >>> 0, dimsForViewport(innerWidth, innerHeight));
   rng = new Rng(world.rngState);
-  painter.resize();
-  window.addEventListener('resize', () => painter.resize());
+  fitToViewport();
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      if (fitToViewport()) persist();
+      else painter.resize();
+    }, 250);
+  });
 
   bindControls({
     feed: () => doFeed(),
@@ -191,6 +231,19 @@ function boot(): void {
       persist();
       updateStatus(world, Date.now());
     },
+  });
+
+  journal = bindJournal({
+    getWorld: () => world,
+    onOpen: () => {
+      if (!hasLock) return;
+      world.journalReadAt = Date.now();
+      persist();
+      updateStatus(world, Date.now());
+    },
+  });
+
+  menu = bindMenu({
     exportWorld: () => {
       if (!hasLock) return;
       persist();
@@ -223,6 +276,7 @@ function boot(): void {
             world = res.world;
             rng = new Rng(world.rngState);
             card.show(null);
+            fitToViewport();
             resume();
             persist();
             showToast('Pecera importada');
@@ -242,16 +296,12 @@ function boot(): void {
     },
     decorMoved: () => {
       if (!hasLock) return;
-      for (const f of world.fish) {
-        if (f.hidden || f.hideTarget !== null) {
-          f.hidden = false;
-          f.hideTarget = null;
-          f.mode = 'wander';
-          f.tx = f.x;
-          f.ty = f.y;
-        }
-      }
+      releaseHidden();
       persist();
+    },
+    closePanels: () => {
+      journal.close();
+      menu.close();
     },
   });
 
@@ -289,6 +339,7 @@ function boot(): void {
     if (stored.kind === 'ok' && !dryRun(stored.world)) {
       world = stored.world;
       rng = new Rng(world.rngState);
+      fitToViewport();
       card.update();
       resume();
     } else if (stored.kind === 'ok' || stored.kind === 'corrupt') {

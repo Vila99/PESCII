@@ -1,6 +1,6 @@
 import { DECOR_DEFS } from '../sim/decor';
 import { SURFACE_Y, WATER_LEFT, clamp, waterRight } from '../sim/geometry';
-import { decorAt, fishAt } from '../sim/query';
+import { decorAt, fishAt, plantAt } from '../sim/query';
 import type { World } from '../sim/world';
 import type { Painter } from '../render/painter';
 
@@ -9,10 +9,12 @@ export interface InputHandlers {
   feedAt(x: number): void;
   tapGlass(): void;
   decorMoved(): void;
+  /** Clic en el agua vacía: cierra ficha y paneles abiertos. */
+  closePanels(): void;
 }
 
 export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld: () => World, h: InputHandlers): void {
-  let drag: { id: number; offset: number } | null = null;
+  let drag: { id: number; offset: number; kind: 'decor' | 'plant' } | null = null;
 
   canvas.addEventListener('pointerdown', (e) => {
     const c = painter.cellFromClient(e.clientX, e.clientY);
@@ -24,7 +26,14 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
     }
     const d = decorAt(world, c.x, c.y);
     if (d) {
-      drag = { id: d.id, offset: c.x - d.x };
+      drag = { id: d.id, offset: c.x - d.x, kind: 'decor' };
+      canvas.setPointerCapture(e.pointerId);
+      canvas.style.cursor = 'grabbing';
+      return;
+    }
+    const p = plantAt(world, c.x, c.y);
+    if (p) {
+      drag = { id: p.id, offset: c.x - p.x, kind: 'plant' };
       canvas.setPointerCapture(e.pointerId);
       canvas.style.cursor = 'grabbing';
       return;
@@ -34,17 +43,20 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
       return;
     }
     h.selectFish(null);
+    h.closePanels();
   });
 
   canvas.addEventListener('pointermove', (e) => {
     if (!drag) return;
     const c = painter.cellFromClient(e.clientX, e.clientY);
-    const d = getWorld().decor.find((x) => x.id === drag!.id);
+    const world = getWorld();
+    const d = drag.kind === 'decor' ? world.decor.find((x) => x.id === drag!.id) : world.plants.find((x) => x.id === drag!.id);
     if (!d) return;
-    const nx = clamp(Math.round(c.x - drag.offset), WATER_LEFT, waterRight(getWorld()) - DECOR_DEFS[d.kind].width + 1);
+    const width = 'maxWidth' in d ? d.maxWidth : DECOR_DEFS[d.kind].width;
+    const nx = clamp(Math.round(c.x - drag.offset), WATER_LEFT, waterRight(world) - width + 1);
     const dx = nx - d.x;
     d.x = nx;
-    if (dx !== 0) for (const e of getWorld().eggs) if (e.ownerId === d.id) e.x += dx;
+    if (dx !== 0) for (const egg of world.eggs) if (egg.ownerId === d.id) egg.x += dx;
   });
 
   const end = () => {
