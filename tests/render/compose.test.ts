@@ -48,6 +48,21 @@ describe('composeScene', () => {
     expect(g.charAt(castle.x, FLOOR_Y)).toBe('▄');
   });
 
+  it('eggs are drawn on top of the stone they are attached to', () => {
+    const w = createInitialWorld(Date.UTC(2026, 11, 1), 1);
+    w.fish = [];
+    w.decor = [{ id: 500, kind: 'stoneM', x: 10 }];
+    const x = 11;
+    const y = FLOOR_Y;
+    w.eggs = [{
+      id: 501, species: 'guppy', parents: ['A', 'B'], x, y, hatchInMs: 1000, ownerId: 500,
+      genes: { hue: 0, hue2: 0, pattern: 'solid', trait: 'lazy', rare: 'none' },
+    }];
+    const g = new Grid(GRID_W, GRID_H);
+    composeScene(w, g, { light: 1, selectedId: null });
+    expect(g.charAt(x, y)).toBe('.');
+  });
+
   it('albino fish lose their color', () => {
     expect(fishColors(guppy(0, 0, { genes: { hue: 0, hue2: 0, pattern: 'solid', trait: 'lazy', rare: 'albino' } })).primary.s).toBe(0);
   });

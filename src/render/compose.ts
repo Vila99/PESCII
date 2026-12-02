@@ -120,7 +120,6 @@ export function composeScene(world: World, grid: Grid, ctx: SceneCtx): void {
     grid.put(x, y, '~%"'[i % 3], hslCss(ALGAE, L));
   }
 
-  for (const e of world.eggs) grid.put(e.x, e.y, '.', hslCss(EGG, L));
   for (const p of world.pellets) grid.put(p.x, p.y, p.id % 2 ? '°' : '·', hslCss(FOOD, L));
   for (const b of world.bubbles) {
     grid.put(b.x, b.y, b.y < SURFACE_Y + 3 ? 'O' : Math.floor(b.phase * 10) % 2 ? 'o' : '°', hslCss(BUBBLE, L));
@@ -129,5 +128,6 @@ export function composeScene(world: World, grid: Grid, ctx: SceneCtx): void {
   for (const f of world.fish) if (f.hidden) drawFish(grid, f, t, L, f.id === ctx.selectedId);
   const chestOpen = world.chestOpenUntil > t;
   for (const d of world.decor) drawDecor(world, grid, d, t, L, chestOpen);
+  for (const e of world.eggs) grid.put(e.x, e.y, '.', hslCss(EGG, L));
   for (const f of world.fish) if (!f.hidden) drawFish(grid, f, t, L, f.id === ctx.selectedId);
 }
