@@ -19,16 +19,24 @@ const PAN_THRESHOLD = 6;
 
 export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld: () => World, h: InputHandlers, scroller?: HTMLElement): void {
   let drag: { id: number; offset: number; kind: 'decor' | 'plant'; moved: boolean } | null = null;
-  let pan: { pointerId: number; startX: number; startScroll: number; moved: boolean } | null = null;
+  type TapAction = { kind: 'fish'; id: number } | { kind: 'feed'; x: number } | { kind: 'water' };
+  let pan: { pointerId: number; startX: number; startScroll: number; moved: boolean; action: TapAction } | null = null;
   const canPan = () => !!scroller && scroller.scrollWidth > scroller.clientWidth + 1;
 
   canvas.addEventListener('pointerdown', (e) => {
     if (h.isBlocked?.()) return;
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const c = painter.cellFromClient(e.clientX, e.clientY);
     const world = getWorld();
+    const panning = !!scroller && canPan();
+    const startPan = (action: TapAction) => {
+      pan = { pointerId: e.pointerId, startX: e.clientX, startScroll: scroller!.scrollLeft, moved: false, action };
+      canvas.setPointerCapture(e.pointerId);
+    };
     const fish = fishAt(world, c.x, c.y);
     if (fish) {
-      h.selectFish(fish.id);
+      if (panning) startPan({ kind: 'fish', id: fish.id });
+      else h.selectFish(fish.id);
       return;
     }
     const d = decorAt(world, c.x, c.y);
@@ -46,12 +54,12 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
       return;
     }
     if (c.y >= SURFACE_Y - 1 && c.y <= SURFACE_Y + 1 && c.x > 0 && c.x < getWorld().width - 1) {
-      h.feedAt(c.x);
+      if (panning) startPan({ kind: 'feed', x: c.x });
+      else h.feedAt(c.x);
       return;
     }
-    if (scroller && canPan()) {
-      pan = { pointerId: e.pointerId, startX: e.clientX, startScroll: scroller.scrollLeft, moved: false };
-      canvas.setPointerCapture(e.pointerId);
+    if (panning) {
+      startPan({ kind: 'water' });
       return;
     }
     h.selectFish(null);
@@ -78,11 +86,16 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
     if (dx !== 0) for (const egg of world.eggs) if (egg.ownerId === d.id) egg.x += dx;
   });
 
-  const end = () => {
+  const end = (e: PointerEvent) => {
     if (pan) {
-      const tap = !pan.moved;
+      if (e.pointerId !== pan.pointerId) return;
+      const { moved, action } = pan;
       pan = null;
-      if (tap) {
+      // Un pointercancel no es un toque: solo termina el gesto.
+      if (moved || e.type === 'pointercancel') return;
+      if (action.kind === 'fish') h.selectFish(action.id);
+      else if (action.kind === 'feed') h.feedAt(action.x);
+      else {
         h.selectFish(null);
         h.closePanels();
       }
