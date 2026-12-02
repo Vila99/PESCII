@@ -20,7 +20,7 @@ describe('layoutDecor', () => {
       expect(kinds).toContain('castle');
       expect(kinds).toContain('shipwreck');
       expect(kinds).toContain('anemone');
-      if (width >= 100) expect(kinds).toContain('arch');
+      if (width >= 120) expect(kinds).toContain('arch');
       if (width >= 90) expect(kinds).toEqual(expect.arrayContaining(['diver', 'chest']));
     });
   }

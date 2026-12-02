@@ -22,7 +22,7 @@ export function layoutDecor(world: World, rng: Rng, keepAnemoneX?: number): Deco
   const width = world.width;
   const wanted: DecorKind[] = ['castle', 'shipwreck', 'anemone'];
   if (width >= 90) wanted.push('diver', 'chest');
-  if (width >= 100) wanted.push('arch');
+  if (width >= 120) wanted.push('arch');
 
   const avail = waterRight(world) - WATER_LEFT + 1;
   const total = (ks: DecorKind[]) => ks.reduce((s, k) => s + DECOR_DEFS[k].width + GAP, 0);

@@ -107,7 +107,7 @@ Tienda para añadir o quitar decoración, muerte de plantas, sonido.
 `layoutDecor(width, height, rng)` coloca las piezas sin solapes, dentro del agua y dejando huecos para plantas:
 
 - Siempre: castillo, barco, anémona.
-- Si el ancho ≥ 100: arco. Si el ancho ≥ 90: buzo y cofre juntos.
+- Si el ancho ≥ 120: arco. Si el ancho ≥ 90: buzo y cofre juntos.
 - Piedras: entre 3 y `floor(width / 25)` + 2, de tamaños variados.
 - Si el ancho no da para todo, se omiten piezas en orden inverso de prioridad: arco, buzo y cofre, piedras grandes.
 
