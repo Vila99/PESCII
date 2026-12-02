@@ -10,7 +10,7 @@ import { Rng } from './rng';
 import { SPECIES, SPECIES_IDS, lifespanMs, type SpeciesId } from './species';
 import { addDays, dayKey } from './time';
 
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 export const LOG_LIMIT = 50;
 
 export interface Egg {
@@ -70,6 +70,7 @@ export interface World {
   decor: Decor[];
   plants: Plant[];
   plantAccumMs: number;
+  journalReadAt: number;
   pellets: Pellet[];
   bubbles: Bubble[];
   dirt: number;
@@ -148,6 +149,7 @@ export function createInitialWorld(now: number, seed: number, dims: Dims = BASE_
     decor: [],
     plants: [],
     plantAccumMs: 0,
+    journalReadAt: now,
     pellets: [],
     bubbles: [],
     dirt: 0,

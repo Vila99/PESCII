@@ -1,7 +1,9 @@
 import { DECOR_DEFS } from '../sim/decor';
 import { SPECIES } from '../sim/species';
 import { FORMAT_VERSION, type World } from '../sim/world';
-import { BASE_DIMS } from '../sim/geometry';
+import { MAX_COLS, MAX_ROWS, MIN_COLS, MIN_ROWS } from '../sim/geometry';
+import { PLANT_DEFS } from '../sim/plants';
+import { migrateV1toV2 } from './migrations';
 
 export const SAVE_KEY = 'pecera.world';
 export const CORRUPT_BACKUP_KEY = 'pecera.world.corrupt';
@@ -10,7 +12,7 @@ export const CORRUPT_BACKUP_KEY = 'pecera.world.corrupt';
 export type Migration = (raw: any) => any;
 
 /** MIGRATIONS[n] convierte un guardado de la versión n a la n + 1. */
-export const MIGRATIONS: Record<number, Migration> = {};
+export const MIGRATIONS: Record<number, Migration> = { 1: migrateV1toV2 };
 
 export type ParseResult = { ok: true; world: World } | { ok: false; error: string };
 export type LoadResult =
@@ -27,10 +29,10 @@ export function serializeWorld(world: World): string {
 
 export function validateWorld(raw: unknown): string | null {
   if (!isObj(raw)) return 'El guardado no es un objeto';
-  for (const k of ['formatVersion', 'rngState', 'nextId', 'dirt', 'lastSimulatedAt', 'streak', 'animTime', 'chestTimer', 'chestOpenUntil']) {
+  for (const k of ['formatVersion', 'rngState', 'nextId', 'dirt', 'lastSimulatedAt', 'streak', 'animTime', 'chestTimer', 'chestOpenUntil', 'width', 'height', 'journalReadAt', 'plantAccumMs', 'diverTimer']) {
     if (!isNum(raw[k])) return `Campo inválido: ${k}`;
   }
-  for (const k of ['fish', 'eggs', 'decor', 'pellets', 'bubbles', 'log']) {
+  for (const k of ['fish', 'eggs', 'decor', 'plants', 'pellets', 'bubbles', 'log']) {
     if (!Array.isArray(raw[k])) return `Campo inválido: ${k}`;
   }
   for (const k of ['eggs', 'pellets', 'bubbles', 'log']) {
@@ -39,6 +41,8 @@ export function validateWorld(raw: unknown): string | null {
   for (const k of ['predator', 'breedAccumMs', 'arrivalInMs']) {
     if (!isObj(raw[k]) || Array.isArray(raw[k])) return `Campo inválido: ${k}`;
   }
+  if ((raw.width as number) < MIN_COLS || (raw.width as number) > MAX_COLS) return 'Campo inválido: width';
+  if ((raw.height as number) < MIN_ROWS || (raw.height as number) > MAX_ROWS) return 'Campo inválido: height';
   if (typeof raw.streakCheckedDay !== 'string') return 'Campo inválido: streakCheckedDay';
   for (const k of ['lastFedDay', 'lastCleanedDay']) {
     if (raw[k] !== null && typeof raw[k] !== 'string') return `Campo inválido: ${k}`;
@@ -55,6 +59,12 @@ export function validateWorld(raw: unknown): string | null {
     if (!isObj(d) || !isNum(d.id) || !isNum(d.x) || typeof d.kind !== 'string' || !Object.hasOwn(DECOR_DEFS, d.kind)) {
       return 'Hay decoración con datos inválidos';
     }
+  }
+  for (const p of raw.plants as unknown[]) {
+    if (
+      !isObj(p) || !isNum(p.id) || !isNum(p.x) || !isNum(p.seed) || !isNum(p.growth) ||
+      !isNum(p.maxHeight) || !isNum(p.maxWidth) || typeof p.kind !== 'string' || !Object.hasOwn(PLANT_DEFS, p.kind)
+    ) return 'Hay una planta con datos inválidos';
   }
   return null;
 }
@@ -93,9 +103,6 @@ export function parseWorld(json: string, migrations: Record<number, Migration> =
   const err = validateWorld(migrated);
   if (err) return { ok: false, error: err };
   const world = migrated as World;
-  // Provisional hasta la migración formal (v2): guardados sin dimensiones usan el tamaño base.
-  world.width ??= BASE_DIMS.width;
-  world.height ??= BASE_DIMS.height;
   return { ok: true, world };
 }
 

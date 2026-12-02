@@ -69,8 +69,8 @@ describe('save format', () => {
 
   it('rejects a migration that does not advance formatVersion', () => {
     const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
-    const migrations = { 1: (r: any) => ({ ...r }) };
-    expect(parseWorld(JSON.stringify(raw), migrations, 2).ok).toBe(false);
+    const migrations = { 2: (r: any) => ({ ...r }) };
+    expect(parseWorld(JSON.stringify(raw), migrations, 3).ok).toBe(false);
   });
 
   it('rejects eggs with non-object elements and names the field', () => {
@@ -91,8 +91,8 @@ describe('save format', () => {
 
   it('applies migrations up to the target version', () => {
     const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
-    const migrations = { 1: (r: any) => ({ ...r, formatVersion: 2, migrated: true }) };
-    const res = parseWorld(JSON.stringify(raw), migrations, 2);
+    const migrations = { 2: (r: any) => ({ ...r, formatVersion: 3, migrated: true }) };
+    const res = parseWorld(JSON.stringify(raw), migrations, 3);
     expect(res.ok).toBe(true);
     if (res.ok) expect((res.world as any).migrated).toBe(true);
   });
