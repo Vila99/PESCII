@@ -1,7 +1,9 @@
-import type { Decor, DecorKind } from './decor';
+import type { Decor } from './decor';
 import { makeFish, type Fish } from './fish';
 import { randomGenes, type Genes } from './genetics';
+import { newId } from './ids';
 import { BASE_DIMS, SURFACE_Y, WATER_LEFT, floorY, waterArea, waterRight, type Dims } from './geometry';
+import { layoutDecor } from './layout';
 import { randomName } from './names';
 import { Rng } from './rng';
 import { SPECIES, SPECIES_IDS, lifespanMs, type SpeciesId } from './species';
@@ -18,6 +20,8 @@ export interface Egg {
   x: number;
   y: number;
   hatchInMs: number;
+  /** Pieza o planta a la que está pegado (null = suelto). */
+  ownerId: number | null;
 }
 
 export interface Pellet {
@@ -79,13 +83,12 @@ export interface World {
   predator: PredatorState;
   chestTimer: number;
   chestOpenUntil: number;
+  diverTimer: number;
   /** Reloj de animación en segundos (solo avanza con la pestaña visible). */
   animTime: number;
 }
 
-export function newId(world: World): number {
-  return world.nextId++;
-}
+export { newId };
 
 export function addLog(world: World, t: number, kind: LogKind, text: string): void {
   world.log.unshift({ t, kind, text });
@@ -129,11 +132,6 @@ export function spawnFish(
   return f;
 }
 
-export const DEFAULT_DECOR: Array<[DecorKind, number]> = [
-  ['plant', 6], ['rock', 14], ['cave', 24], ['plant', 40], ['anemone', 50],
-  ['plant', 64], ['chest', 76], ['rock', 88], ['plant', 100], ['plant', 110],
-];
-
 export function createInitialWorld(now: number, seed: number, dims: Dims = BASE_DIMS): World {
   const rng = new Rng(seed);
   const world: World = {
@@ -160,12 +158,10 @@ export function createInitialWorld(now: number, seed: number, dims: Dims = BASE_
     predator: { mode: 'patrol', targetId: null, timer: 90 },
     chestTimer: 10,
     chestOpenUntil: 0,
+    diverTimer: 4,
     animTime: 0,
   };
-  for (const [kind, x0] of DEFAULT_DECOR) {
-    const x = Math.round((x0 * (waterRight(dims) - 12)) / 106);
-    world.decor.push({ id: newId(world), kind, x });
-  }
+  world.decor = layoutDecor(world, rng);
   for (const id of SPECIES_IDS) {
     const sp = SPECIES[id];
     const count = sp.predator ? 1 : 2;

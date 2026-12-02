@@ -22,8 +22,8 @@ describe('hit testing', () => {
   });
 
   it('finds decor by its box', () => {
-    const cave = w.decor.find((d) => d.kind === 'cave')!;
-    expect(decorAt(w, cave.x + 1, FLOOR_Y)?.id).toBe(cave.id);
-    expect(decorAt(w, cave.x + 1, 5)).toBeNull();
+    const castle = w.decor.find((d) => d.kind === 'castle')!;
+    expect(decorAt(w, castle.x + 1, FLOOR_Y)?.id).toBe(castle.id);
+    expect(decorAt(w, castle.x + 1, 5)).toBeNull();
   });
 });

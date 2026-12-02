@@ -84,7 +84,7 @@ describe('eggs and breeding', () => {
   it('eggs hatch into fry with parents recorded', () => {
     const w = bareWorld();
     w.eggs.push({
-      id: 999, species: 'guppy', parents: ['Ana', 'Bo'], x: 10, y: 30, hatchInMs: HOUR,
+      id: 999, species: 'guppy', parents: ['Ana', 'Bo'], x: 10, y: 30, hatchInMs: HOUR, ownerId: null,
       genes: { hue: 120, hue2: 200, pattern: 'spots', trait: 'curious', rare: 'golden' },
     });
     const s = stepLife(w, 2 * HOUR, T0 + 2 * HOUR, new Rng(1));

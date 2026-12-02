@@ -4,7 +4,8 @@ import { SURFACE_Y, floorY } from '../sim/geometry';
 import type { World } from '../sim/world';
 import { EYE, fishColors, hslCss, type Hsl } from './color';
 import type { Grid } from './grid';
-import { decorLines, fishGlyphs } from './sprites';
+import { decorArt } from './decorArt';
+import { fishGlyphs } from './sprites';
 
 export interface SceneCtx {
   light: number;
@@ -28,30 +29,48 @@ function hash(a: number, b: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+const STONE: Hsl = { h: 30, s: 10, l: 60 };
+const STONE_DARK: Hsl = { h: 30, s: 10, l: 45 };
+const WOOD: Hsl = { h: 28, s: 45, l: 38 };
+const PORTHOLE: Hsl = { h: 40, s: 30, l: 70 };
+const SANDSTONE: Hsl = { h: 35, s: 35, l: 55 };
+const PEBBLE: Hsl = { h: 220, s: 8, l: 50 };
+const COPPER: Hsl = { h: 25, s: 65, l: 50 };
+const GOLD: Hsl = { h: 48, s: 95, l: 60 };
+const MOSS: Hsl = { h: 110, s: 45, l: 35 };
+
 function decorColor(kind: DecorKind, ch: string, row: number, rows: number): { color: Hsl; glow: boolean } {
   switch (kind) {
-    case 'plant':
-      return { color: { h: 130 + row * 3, s: 55, l: 38 }, glow: false };
-    case 'cave':
-      return { color: { h: 30, s: 12, l: 55 }, glow: false };
+    case 'castle':
+      return { color: ch === '▓' || ch === '▒' ? STONE_DARK : STONE, glow: false };
+    case 'shipwreck':
+      return { color: ch === 'o' ? PORTHOLE : WOOD, glow: false };
+    case 'arch':
+      return { color: SANDSTONE, glow: false };
+    case 'stoneS':
+    case 'stoneM':
+    case 'stoneL':
+      return { color: PEBBLE, glow: false };
+    case 'diver':
+      return { color: COPPER, glow: false };
+    case 'chest':
+      return ch === '$' ? { color: GOLD, glow: true } : { color: WOOD, glow: false };
     case 'anemone':
       return { color: row < rows - 1 ? { h: 320, s: 70, l: 65 } : { h: 280, s: 45, l: 55 }, glow: false };
-    case 'chest':
-      return ch === '$' ? { color: { h: 48, s: 95, l: 60 }, glow: true } : { color: { h: 28, s: 55, l: 40 }, glow: false };
-    case 'rock':
-      return { color: { h: 220, s: 8, l: 50 }, glow: false };
   }
 }
 
 function drawDecor(world: World, grid: Grid, d: Decor, t: number, light: number, chestOpen: boolean): void {
-  const lines = decorLines(d, t, chestOpen);
+  const lines = decorArt(d.kind, t, chestOpen);
   const top = decorTop(world, d);
+  const mossRows = world.dirt > 40 ? Math.ceil((world.dirt - 40) / 20) : 0;
   lines.forEach((line, r) => {
+    const mossy = r >= lines.length - mossRows;
     for (let i = 0; i < line.length; i++) {
       const ch = line[i];
       if (ch === ' ') continue;
       const { color, glow } = decorColor(d.kind, ch, r, lines.length);
-      grid.put(d.x + i, top + r, ch, hslCss(color, light), glow);
+      grid.put(d.x + i, top + r, ch, hslCss(mossy ? MOSS : color, light), glow && !mossy);
     }
   });
 }

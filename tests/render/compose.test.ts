@@ -41,11 +41,11 @@ describe('composeScene', () => {
 
   it('hidden fish are drawn behind decor', () => {
     const w = createInitialWorld(Date.UTC(2026, 11, 1), 1);
-    const cave = w.decor.find((d) => d.kind === 'cave')!;
-    w.fish = [guppy(cave.x, FLOOR_Y, { hidden: true })];
+    const castle = w.decor.find((d) => d.kind === 'castle')!;
+    w.fish = [guppy(castle.x, FLOOR_Y, { hidden: true })];
     const g = new Grid(GRID_W, GRID_H);
     composeScene(w, g, { light: 1, selectedId: null });
-    expect(g.charAt(cave.x, FLOOR_Y)).toBe('_');
+    expect(g.charAt(castle.x, FLOOR_Y)).toBe('▄');
   });
 
   it('albino fish lose their color', () => {

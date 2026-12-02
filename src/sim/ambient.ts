@@ -1,4 +1,4 @@
-import { DECOR_DEFS, decorTop } from './decor';
+import { decorCenter, decorTop } from './decor';
 import { SURFACE_Y } from './geometry';
 import type { Rng } from './rng';
 import type { World } from './world';
@@ -12,7 +12,7 @@ export function stepAmbient(world: World, dt: number, rng: Rng): void {
   const t = world.animTime;
   const chest = world.decor.find((d) => d.kind === 'chest');
   if (chest) {
-    const cx = chest.x + (DECOR_DEFS.chest.width - 1) / 2;
+    const cx = decorCenter(world, chest).x;
     world.chestTimer -= dt;
     if (world.chestTimer <= 0) {
       world.chestOpenUntil = t + 3;
@@ -23,8 +23,14 @@ export function stepAmbient(world: World, dt: number, rng: Rng): void {
       bubble(world, cx, decorTop(world, chest) - 1, rng);
     }
   }
-  for (const d of world.decor) {
-    if (d.kind === 'plant' && rng.chance(dt * 0.05)) bubble(world, d.x + 1, decorTop(world, d) - 1, rng);
+  const diver = world.decor.find((d) => d.kind === 'diver');
+  if (diver) {
+    world.diverTimer -= dt;
+    if (world.diverTimer <= 0) {
+      world.diverTimer = rng.range(3, 6);
+      const n = rng.int(3, 5);
+      for (let i = 0; i < n; i++) bubble(world, diver.x + 4 + rng.range(-0.5, 0.5), decorTop(world, diver) + 1 - rng.range(0, 1.5), rng);
+    }
   }
   for (const b of world.bubbles) {
     b.y -= b.vy * dt;

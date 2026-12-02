@@ -1,8 +1,8 @@
-import { DECOR_DEFS } from './decor';
 import { updateStreak } from './feeding';
 import { stageOf, type Fish } from './fish';
 import { inheritGenes, randomGenes } from './genetics';
-import { clamp, floorY } from './geometry';
+import { clamp } from './geometry';
+import { eggAnchors } from './hiding';
 import type { Rng } from './rng';
 import { SPECIES, SPECIES_IDS, lifespanMs, type SpeciesId } from './species';
 import { DAY, HOUR } from './time';
@@ -133,18 +133,18 @@ function tryBreed(world: World, id: SpeciesId, now: number, rng: Rng): void {
   const a = rng.pick(adults);
   const b = rng.pick(adults.filter((f) => f !== a));
   const n = Math.min(room, rng.int(sp.clutch[0], sp.clutch[1]));
-  const anchors = world.decor.filter((d) => d.kind === 'plant' || d.kind === 'rock');
+  const anchors = eggAnchors(world);
   const anchor = anchors.length > 0 ? rng.pick(anchors) : null;
   for (let i = 0; i < n; i++) {
-    const def = anchor ? DECOR_DEFS[anchor.kind] : null;
     world.eggs.push({
       id: newId(world),
       species: id,
       genes: inheritGenes(sp, a.genes, b.genes, rng, world.streak),
       parents: [a.name, b.name],
-      x: anchor && def ? anchor.x + rng.range(0, def.width - 1) : a.x,
-      y: anchor && def ? floorY(world) - rng.int(0, def.height - 1) : a.y,
+      x: anchor ? rng.range(anchor.x0, anchor.x1) : a.x,
+      y: anchor ? rng.int(anchor.y0, anchor.y1) : a.y,
       hatchInMs: rng.range(DAY, 2 * DAY),
+      ownerId: anchor ? anchor.ownerId : null,
     });
   }
   addLog(world, now, 'info', `${a.name} y ${b.name} (${sp.name}) pusieron ${n} ${n === 1 ? 'huevo' : 'huevos'}`);

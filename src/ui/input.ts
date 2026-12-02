@@ -41,7 +41,10 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
     const c = painter.cellFromClient(e.clientX, e.clientY);
     const d = getWorld().decor.find((x) => x.id === drag!.id);
     if (!d) return;
-    d.x = clamp(Math.round(c.x - drag.offset), WATER_LEFT, waterRight(getWorld()) - DECOR_DEFS[d.kind].width + 1);
+    const nx = clamp(Math.round(c.x - drag.offset), WATER_LEFT, waterRight(getWorld()) - DECOR_DEFS[d.kind].width + 1);
+    const dx = nx - d.x;
+    d.x = nx;
+    if (dx !== 0) for (const e of getWorld().eggs) if (e.ownerId === d.id) e.x += dx;
   });
 
   const end = () => {

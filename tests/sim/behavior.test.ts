@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { speedOf, startle, stepBehavior, type SimContext } from '../../src/sim/behavior';
-import { DECOR_DEFS } from '../../src/sim/decor';
 import { makeFish, type Fish } from '../../src/sim/fish';
+import { hideSpots } from '../../src/sim/hiding';
 import { SURFACE_Y } from '../../src/sim/geometry';
 import { Rng } from '../../src/sim/rng';
 import { lifespanMs, type SpeciesId } from '../../src/sim/species';
@@ -68,9 +68,9 @@ describe('hiding', () => {
     for (let i = 0; i < 30; i++) addFish(w, 'guppy', 5 + i * 3.5, 10 + (i % 5));
     startle(w, T0);
     run(w, 1);
-    for (const d of w.decor) {
-      const inside = w.fish.filter((f) => f.hideTarget === d.id).length;
-      expect(inside, d.kind).toBeLessThanOrEqual(DECOR_DEFS[d.kind].capacity);
+    for (const s of hideSpots(w)) {
+      const inside = w.fish.filter((f) => f.hideTarget === s.id).length;
+      expect(inside, s.kind).toBeLessThanOrEqual(s.capacity);
     }
   });
 
@@ -93,13 +93,13 @@ describe('hiding', () => {
 });
 
 describe('night', () => {
-  it('fish go to sleep in the cave', () => {
+  it('fish go to sleep in the castle', () => {
     const w = bareWorld();
     const f = addFish(w, 'angelfish', 60, 15);
     run(w, 30, true);
-    const cave = w.decor.find((d) => d.kind === 'cave')!;
+    const castle = w.decor.find((d) => d.kind === 'castle')!;
     expect(f.mode).toBe('sleep');
-    expect(f.hideTarget).toBe(cave.id);
+    expect(f.hideTarget).toBe(castle.id);
     expect(f.hidden).toBe(true);
   });
 
@@ -126,9 +126,9 @@ describe('departing', () => {
   it('a hidden departing fish becomes visible and released while floating up', () => {
     const w = bareWorld();
     const f = addFish(w, 'guppy', 50, 10);
-    const cave = w.decor.find((d) => d.kind === 'cave')!;
+    const castle = w.decor.find((d) => d.kind === 'castle')!;
     f.hidden = true;
-    f.hideTarget = cave.id;
+    f.hideTarget = castle.id;
     f.departing = true;
     run(w, 0.1);
     expect(f.hidden).toBe(false);

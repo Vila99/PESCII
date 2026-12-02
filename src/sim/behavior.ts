@@ -1,5 +1,6 @@
-import { DECOR_DEFS, decorCenter, type Decor, type DecorKind } from './decor';
+import { DECOR_DEFS } from './decor';
 import { spriteWidth, stageOf, type Fish } from './fish';
+import { hideSpots, type HideSpot } from './hiding';
 import { SURFACE_Y, WATER_LEFT, clamp, floorY, waterRight } from './geometry';
 import type { Rng } from './rng';
 import { SPECIES } from './species';
@@ -12,7 +13,6 @@ export interface SimContext {
   night: boolean;
 }
 
-const HIDE_KINDS: DecorKind[] = ['plant', 'cave', 'rock'];
 const PELLET_VALUE = { fry: 25, juvenile: 18, adult: 12, elder: 12 } as const;
 
 export function speedOf(f: Fish): number {
@@ -34,26 +34,25 @@ function hidersOf(world: World, decorId: number, except: Fish): number {
   return world.fish.filter((o) => o !== except && o.hideTarget === decorId).length;
 }
 
-export function findHidingSpot(world: World, f: Fish, prefer: DecorKind[] = []): Decor | null {
+export function findHidingSpot(world: World, f: Fish, prefer: string[] = []): HideSpot | null {
   const sp = SPECIES[f.species];
   if (sp.predator) return null;
-  const allowed: DecorKind[] = sp.home === 'anemone' ? [...HIDE_KINDS, 'anemone'] : HIDE_KINDS;
   const cx = fishCenterX(f, world.animTime);
-  const dist = (d: Decor) => {
-    const c = decorCenter(world, d);
-    return Math.hypot(c.x - cx, c.y - f.y);
-  };
-  const free = world.decor
-    .filter((d) => allowed.includes(d.kind) && hidersOf(world, d.id, f) < DECOR_DEFS[d.kind].capacity)
-    .sort((a, b) => dist(a) - dist(b));
-  return free.find((d) => prefer.includes(d.kind)) ?? free[0] ?? null;
+  const free = hideSpots(world)
+    .filter((s) => (s.kind !== 'anemone' || sp.home === 'anemone') && hidersOf(world, s.id, f) < s.capacity)
+    .sort((a, b) => Math.hypot(a.x - cx, a.y - f.y) - Math.hypot(b.x - cx, b.y - f.y));
+  // `prefer` va por orden de prioridad: se elige el más cercano del primer tipo con hueco libre.
+  for (const kind of prefer) {
+    const hit = free.find((s) => s.kind === kind);
+    if (hit) return hit;
+  }
+  return free[0] ?? null;
 }
 
-function setHideTarget(world: World, f: Fish, spot: Decor, t: number): void {
-  const c = decorCenter(world, spot);
+export function setHideTarget(world: World, f: Fish, spot: HideSpot, t: number): void {
   f.hideTarget = spot.id;
-  f.tx = c.x - (spriteWidth(f, t) - 1) / 2;
-  f.ty = SPECIES[f.species].bottomDweller ? floorY(world) : c.y;
+  f.tx = spot.x - (spriteWidth(f, t) - 1) / 2;
+  f.ty = SPECIES[f.species].bottomDweller ? floorY(world) : spot.y;
 }
 
 export function nearestPellet(world: World, f: Fish): Pellet | null {
@@ -196,7 +195,7 @@ function decide(world: World, f: Fish, ctx: SimContext): void {
       f.ty = f.y;
       return;
     }
-    const spot = findHidingSpot(world, f, sp.home === 'anemone' ? ['anemone'] : ['cave']);
+    const spot = findHidingSpot(world, f, sp.home === 'anemone' ? ['anemone'] : ['castle', 'shipwreck']);
     if (spot) setHideTarget(world, f, spot, t);
     else {
       f.hideTarget = null;

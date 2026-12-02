@@ -26,8 +26,8 @@ describe('createInitialWorld', () => {
     }
   });
 
-  it('has default decor including a cave and an anemone', () => {
-    expect(w.decor.some((d) => d.kind === 'cave')).toBe(true);
+  it('has default decor including a castle and an anemone', () => {
+    expect(w.decor.some((d) => d.kind === 'castle')).toBe(true);
     expect(w.decor.some((d) => d.kind === 'anemone')).toBe(true);
   });
 
