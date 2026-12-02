@@ -10,10 +10,11 @@ Cada persona tiene su propia pecera, guardada en su navegador. Usa **Exportar** 
 
 - **Pantalla completa.** La pecera ocupa toda la ventana y se adapta a su tamaño: en una
   ventana grande hay más columnas y más sitio para decoración y plantas. Al cambiar el
-  tamaño de la ventana, el mundo se reescala solo.
+  tamaño de la ventana, el mundo se reescala solo. Si encoges la ventana puede haber más
+  peces que el nuevo límite: se quedan todos, no se retira ninguno.
 - **Construcciones.** Castillo, barco hundido, arco de roca con piedras, buzo y cofre. Las
   piezas grandes aparecen cuando la ventana es lo bastante ancha. Los peces pueden esconderse
-  en ellas, y puedes arrastrarlas por el fondo.
+  en ellas, y puedes arrastrarlas por el fondo (las plantas también se pueden arrastrar).
 - **Plantas vivas.** Alga larga, helecho, hoja ancha y musgo. Crecen con el tiempo, brotan
   nuevas plantas de la misma especie cerca de las existentes y absorben suciedad del agua.
   Las plantas altas también sirven de escondite.

@@ -71,6 +71,7 @@ dialog h2 { margin-top: 0; font-size: 18px; }
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 700px) {
+  #tank { top: var(--bar-h, 0px); height: calc(100vh - var(--bar-h, 0px)); }
   .bar { gap: 4px 8px; padding: 6px 10px; }
   .actions { gap: 4px; }
   .actions button { padding: 4px 8px; font-size: 13px; }

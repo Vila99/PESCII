@@ -55,10 +55,17 @@ function releaseHidden(onlyTarget?: number): void {
   }
 }
 
+/** En pantallas estrechas el lienzo empieza bajo la barra: se mide su altura y se mide el lienzo real. */
+function viewDims() {
+  const bar = document.querySelector('.bar');
+  if (bar) document.documentElement.style.setProperty('--bar-h', `${bar.getBoundingClientRect().height}px`);
+  return dimsForViewport(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
+}
+
 /** Adapta el mundo a la ventana y crea una rejilla que coincida con sus medidas. */
 function fitToViewport(): boolean {
   const before = `${world.width}x${world.height}`;
-  resizeWorld(world, dimsForViewport(innerWidth, innerHeight));
+  resizeWorld(world, viewDims());
   const changed = before !== `${world.width}x${world.height}`;
   if (changed) releaseHidden();
   if (changed || grid.w !== world.width || grid.h !== world.height) {
@@ -152,7 +159,7 @@ function recoverCorrupt(raw: string, error: string): void {
   } catch {
     kept = false;
   }
-  world = createInitialWorld(Date.now(), (Math.random() * 2 ** 32) >>> 0, dimsForViewport(innerWidth, innerHeight));
+  world = createInitialWorld(Date.now(), (Math.random() * 2 ** 32) >>> 0, viewDims());
   rng = new Rng(world.rngState);
   card.show(null);
   fitToViewport();
@@ -205,7 +212,7 @@ function boot(): void {
     const bad = dryRun(loaded.world);
     if (bad) corrupt = { raw: localStorage.getItem(SAVE_KEY) ?? '', error: bad };
   }
-  world = loaded.kind === 'ok' && !corrupt ? loaded.world : createInitialWorld(now, (Math.random() * 2 ** 32) >>> 0, dimsForViewport(innerWidth, innerHeight));
+  world = loaded.kind === 'ok' && !corrupt ? loaded.world : createInitialWorld(now, (Math.random() * 2 ** 32) >>> 0, viewDims());
   rng = new Rng(world.rngState);
   fitToViewport();
   painter.resize();
