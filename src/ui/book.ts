@@ -26,7 +26,6 @@ export const DESCRIPTIONS: Record<SpeciesId, string> = {
 
 const RARE_TITLE: Record<RareKind, string> = { albino: 'Albino', golden: 'Dorado', offrange: 'Color insólito' };
 const TOTAL = RARES.length * SPECIES_IDS.length;
-const LINE_W = 40;
 
 
 
@@ -95,6 +94,7 @@ export class Book {
   private readonly pageEls = [document.getElementById('page-l') as HTMLElement, document.getElementById('page-r') as HTMLElement];
   private readonly prev = document.getElementById('book-prev') as HTMLButtonElement;
   private readonly next = document.getElementById('book-next') as HTMLButtonElement;
+  private readonly navNo = document.getElementById('book-nav-no') as HTMLElement;
   private readonly opener = document.getElementById('btn-book') as HTMLButtonElement;
   private readonly narrow = window.matchMedia('(max-width: 700px)');
   private pages: BookPage[] = [];
@@ -217,6 +217,7 @@ export class Book {
         this.pageEls[i].classList.add('turn');
       }
     }
+    this.navNo.textContent = this.pages[this.idx]?.kind === 'blank' ? '' : `${this.idx + 1}`;
     this.prev.disabled = this.idx <= 0;
     this.next.disabled = this.idx + this.step() >= this.pages.length;
     const active = document.activeElement;
@@ -259,10 +260,9 @@ export class Book {
   private drawIndex(body: HTMLElement, world: World): void {
     body.append(div('heading', 'ÍNDICE'), div('spacer'));
     const row = (label: string, pageIdx: number, tail: string) => {
-      const right = `${String(pageIdx + 1).padStart(2)}  ${tail.padEnd(RARES.length)}`;
-      const dots = '.'.repeat(Math.max(2, LINE_W - label.length - right.length - 2));
-      const b = el('button', 'index-line', `${label} ${dots} ${right}`);
+      const b = el('button', 'index-line');
       b.type = 'button';
+      b.append(el('span', 'il-name', label), el('span', 'il-fill'), el('span', 'il-tail', tail), el('span', 'il-no', String(pageIdx + 1)));
       b.addEventListener('click', () => this.goTo(pageIdx));
       body.append(b);
     };
