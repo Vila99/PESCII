@@ -4,7 +4,7 @@ import { RARE_ADJ, discoveryCount, isDiscovered, type RareKind, type RareRecord 
 import { RARES } from '../sim/genetics';
 import { SPECIES, SPECIES_IDS, type SpeciesId } from '../sim/species';
 import type { World } from '../sim/world';
-import { buildPages, lifespanWeeks, spreadIndexOf, zoneLabel, type BookPage } from './bookPages';
+import { TITLE_ART, buildPages, lifespanWeeks, spreadIndexOf, zoneLabel, type BookPage } from './bookPages';
 
 export interface BookHandlers {
   getWorld(): World;
@@ -28,13 +28,7 @@ const RARE_TITLE: Record<RareKind, string> = { albino: 'Albino', golden: 'Dorado
 const TOTAL = RARES.length * SPECIES_IDS.length;
 const LINE_W = 40;
 
-const TITLE_ART = [
-  "####  #####  #### ##### #####  ###  ####  #####  ###",
-  "#   # #     #       #     #   #   # #   #   #   #   #",
-  "####  ###    ###    #     #   ##### ####    #   #   #",
-  "#   # #         #   #     #   #   # #  #    #   #   #",
-  "####  ##### ####    #   ##### #   # #   # #####  ###",
-];
+
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -143,11 +137,25 @@ export class Book {
     this.root.focus();
   }
 
+  /** Reconstruye las páginas (p. ej. tras un descubrimiento) conservando la doble página actual. */
+  refresh(): void {
+    if (!this.isOpen()) return;
+    this.pages = buildPages(this.h.getWorld(), Date.now());
+    this.world = this.h.getWorld();
+    this.idx = Math.min(this.idx, Math.max(0, this.pages.length - 1));
+    if (!this.narrow.matches) this.idx -= this.idx % 2;
+    this.render(false);
+  }
+
   close(): void {
     if (!this.isOpen()) return;
     this.root.hidden = true;
     this.opener.setAttribute('aria-expanded', 'false');
     this.opener.focus();
+  }
+
+  private close_(): HTMLElement {
+    return document.getElementById('book-close') as HTMLElement;
   }
 
   private step(): number {
@@ -211,6 +219,9 @@ export class Book {
     }
     this.prev.disabled = this.idx <= 0;
     this.next.disabled = this.idx + this.step() >= this.pages.length;
+    const active = document.activeElement;
+    if (active === this.prev && this.prev.disabled) (this.next.disabled ? this.close_() : this.next).focus();
+    else if (active === this.next && this.next.disabled) (this.prev.disabled ? this.close_() : this.prev).focus();
   }
 
   private drawPage(body: HTMLElement, page: BookPage): void {
@@ -248,7 +259,7 @@ export class Book {
   private drawIndex(body: HTMLElement, world: World): void {
     body.append(div('heading', 'ÍNDICE'), div('spacer'));
     const row = (label: string, pageIdx: number, tail: string) => {
-      const right = `${String(pageIdx + 1).padStart(2)}${tail ? `  ${tail}` : ''}`;
+      const right = `${String(pageIdx + 1).padStart(2)}  ${tail.padEnd(RARES.length)}`;
       const dots = '.'.repeat(Math.max(2, LINE_W - label.length - right.length - 2));
       const b = el('button', 'index-line', `${label} ${dots} ${right}`);
       b.type = 'button';

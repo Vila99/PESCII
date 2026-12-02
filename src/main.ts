@@ -184,6 +184,7 @@ function recoverCorrupt(raw: string, error: string): void {
 /** Avisa si desde `before` ha aparecido una entrada nueva en el bestiario. */
 function announceDiscovery(before: number): void {
   const list = world.bestiary.discoveries;
+  if (list.length > before) book?.refresh();
   if (list.length > before) showToast(`¡Nueva entrada en el bestiario: ${discoveryText(list[list.length - 1])}!`);
 }
 

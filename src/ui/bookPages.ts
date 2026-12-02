@@ -35,7 +35,15 @@ export function lifespanWeeks(species: SpeciesId): number {
 }
 
 /** Zona donde vive la especie, en texto. */
+const ZONE_OVERRIDE: Partial<Record<SpeciesId, string>> = {
+  clownfish: 'junto a la anémona',
+  snail: 'cristal y fondo',
+  shrimp: 'fondo',
+};
+
 export function zoneLabel(species: SpeciesId): string {
+  const o = ZONE_OVERRIDE[species];
+  if (o) return o;
   const sp = SPECIES[species];
   if (sp.bottomDweller) return 'fondo';
   const mid = (sp.zone[0] + sp.zone[1]) / 2;
@@ -43,3 +51,19 @@ export function zoneLabel(species: SpeciesId): string {
   if (mid > 0.7) return 'fondo';
   return 'media agua';
 }
+
+const LETTERS: Record<string, string[]> = {
+  B: ['####.', '#...#', '####.', '#...#', '####.'],
+  E: ['#####', '#....', '####.', '#....', '#####'],
+  S: ['.####', '#....', '.###.', '....#', '####.'],
+  T: ['#####', '..#..', '..#..', '..#..', '..#..'],
+  I: ['#####', '..#..', '..#..', '..#..', '#####'],
+  A: ['.###.', '#...#', '#####', '#...#', '#...#'],
+  R: ['####.', '#...#', '####.', '#..#.', '#...#'],
+  O: ['.###.', '#...#', '#...#', '#...#', '.###.'],
+};
+
+/** Título de la portada, construido a partir de letras de 5×5 con un hueco de 1 columna. */
+export const TITLE_ART: string[] = [0, 1, 2, 3, 4].map((row) =>
+  [...'BESTIARIO'].map((ch) => LETTERS[ch][row]).join(' ').replace(/#/g, '█').replace(/\./g, ' '),
+);

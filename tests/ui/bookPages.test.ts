@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOG_PER_PAGE, buildPages, lifespanWeeks, spreadIndexOf, zoneLabel } from '../../src/ui/bookPages';
+import { LOG_PER_PAGE, buildPages, TITLE_ART, lifespanWeeks, spreadIndexOf, zoneLabel } from '../../src/ui/bookPages';
 import { SPECIES_IDS } from '../../src/sim/species';
 import { createInitialWorld } from '../../src/sim/world';
 
@@ -66,5 +66,14 @@ describe('species facts', () => {
     expect(zoneLabel('guppy')).toBe('superficie');
     expect(zoneLabel('shrimp')).toBe('fondo');
     expect(zoneLabel('angelfish')).toBe('media agua');
+    expect(zoneLabel('clownfish')).toBe('junto a la anémona');
+    expect(zoneLabel('snail')).toBe('cristal y fondo');
+  });
+  it('builds a title with equal-width rows', () => {
+    expect(TITLE_ART).toHaveLength(5);
+    const w = TITLE_ART[0].length;
+    expect(w).toBeLessThanOrEqual(60);
+    for (const r of TITLE_ART) expect(r.length).toBe(w);
+    expect(w).toBe(53);
   });
 });
