@@ -1,8 +1,8 @@
-import { FLOOR_Y } from './geometry';
+import { floorY, type Dims } from './geometry';
 
 export type DecorKind = 'plant' | 'cave' | 'anemone' | 'chest' | 'rock';
 
-/** `x` es la columna izquierda; la pieza apoya en FLOOR_Y. */
+/** `x` es la columna izquierda; la pieza apoya en floorY. */
 export interface Decor {
   id: number;
   kind: DecorKind;
@@ -24,16 +24,16 @@ export const DECOR_DEFS: Record<DecorKind, DecorDef> = {
   rock: { width: 6, height: 2, capacity: 2 },
 };
 
-export function decorTop(d: Decor): number {
-  return FLOOR_Y - DECOR_DEFS[d.kind].height + 1;
+export function decorTop(world: Dims, d: Decor): number {
+  return floorY(world) - DECOR_DEFS[d.kind].height + 1;
 }
 
-export function decorCenter(d: Decor): { x: number; y: number } {
+export function decorCenter(world: Dims, d: Decor): { x: number; y: number } {
   const def = DECOR_DEFS[d.kind];
-  return { x: d.x + (def.width - 1) / 2, y: FLOOR_Y - (def.height - 1) / 2 };
+  return { x: d.x + (def.width - 1) / 2, y: floorY(world) - (def.height - 1) / 2 };
 }
 
-export function decorContains(d: Decor, cx: number, cy: number): boolean {
+export function decorContains(world: Dims, d: Decor, cx: number, cy: number): boolean {
   const def = DECOR_DEFS[d.kind];
-  return cx >= d.x && cx < d.x + def.width && cy >= decorTop(d) && cy <= FLOOR_Y;
+  return cx >= d.x && cx < d.x + def.width && cy >= decorTop(world, d) && cy <= floorY(world);
 }

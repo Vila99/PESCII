@@ -1,14 +1,13 @@
 import type { Decor, DecorKind } from './decor';
 import { makeFish, type Fish } from './fish';
 import { randomGenes, type Genes } from './genetics';
-import { FLOOR_Y, SURFACE_Y, WATER_LEFT, WATER_RIGHT } from './geometry';
+import { BASE_DIMS, SURFACE_Y, WATER_LEFT, floorY, waterArea, waterRight, type Dims } from './geometry';
 import { randomName } from './names';
 import { Rng } from './rng';
 import { SPECIES, SPECIES_IDS, lifespanMs, type SpeciesId } from './species';
 import { addDays, dayKey } from './time';
 
 export const FORMAT_VERSION = 1;
-export const POP_LIMIT = 28;
 export const LOG_LIMIT = 50;
 
 export interface Egg {
@@ -57,6 +56,8 @@ export interface PredatorState {
 
 export interface World {
   formatVersion: number;
+  width: number;
+  height: number;
   rngState: number;
   nextId: number;
   fish: Fish[];
@@ -96,16 +97,20 @@ export function population(world: World): number {
   return world.fish.filter((f) => !f.departing && !SPECIES[f.species].predator).length;
 }
 
-export function zoneBounds(id: SpeciesId): { top: number; bottom: number } {
+export function popLimit(world: Dims): number {
+  return Math.round((28 * waterArea(world)) / waterArea(BASE_DIMS));
+}
+
+export function zoneBounds(dims: Dims, id: SpeciesId): { top: number; bottom: number } {
   const sp = SPECIES[id];
-  if (sp.bottomDweller) return { top: FLOOR_Y, bottom: FLOOR_Y };
-  const span = FLOOR_Y - 1 - SURFACE_Y;
+  if (sp.bottomDweller) return { top: floorY(dims), bottom: floorY(dims) };
+  const span = floorY(dims) - 1 - SURFACE_Y;
   return { top: SURFACE_Y + sp.zone[0] * span, bottom: SURFACE_Y + sp.zone[1] * span };
 }
 
-export function randomPointInZone(id: SpeciesId, rng: Rng, width: number): { x: number; y: number } {
-  const { top, bottom } = zoneBounds(id);
-  return { x: rng.range(WATER_LEFT, WATER_RIGHT - width + 1), y: rng.range(top, bottom) };
+export function randomPointInZone(dims: Dims, id: SpeciesId, rng: Rng, width: number): { x: number; y: number } {
+  const { top, bottom } = zoneBounds(dims, id);
+  return { x: rng.range(WATER_LEFT, waterRight(dims) - width + 1), y: rng.range(top, bottom) };
 }
 
 export function spawnFish(
@@ -129,10 +134,12 @@ export const DEFAULT_DECOR: Array<[DecorKind, number]> = [
   ['plant', 64], ['chest', 76], ['rock', 88], ['plant', 100], ['plant', 110],
 ];
 
-export function createInitialWorld(now: number, seed: number): World {
+export function createInitialWorld(now: number, seed: number, dims: Dims = BASE_DIMS): World {
   const rng = new Rng(seed);
   const world: World = {
     formatVersion: FORMAT_VERSION,
+    width: dims.width,
+    height: dims.height,
     rngState: 0,
     nextId: 1,
     fish: [],
@@ -155,13 +162,16 @@ export function createInitialWorld(now: number, seed: number): World {
     chestOpenUntil: 0,
     animTime: 0,
   };
-  for (const [kind, x] of DEFAULT_DECOR) world.decor.push({ id: newId(world), kind, x });
+  for (const [kind, x0] of DEFAULT_DECOR) {
+    const x = Math.round((x0 * (waterRight(dims) - 12)) / 106);
+    world.decor.push({ id: newId(world), kind, x });
+  }
   for (const id of SPECIES_IDS) {
     const sp = SPECIES[id];
     const count = sp.predator ? 1 : 2;
     for (let i = 0; i < count; i++) {
       const genes = randomGenes(sp, rng);
-      const pos = randomPointInZone(id, rng, sp.sprites.adult.length);
+      const pos = randomPointInZone(world, id, rng, sp.sprites.adult.length);
       spawnFish(world, rng, id, genes, lifespanMs(id) * 0.4, pos, null);
     }
   }

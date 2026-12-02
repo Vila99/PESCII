@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { makeFish } from '../../src/sim/fish';
-import { FLOOR_Y } from '../../src/sim/geometry';
+import { BASE_DIMS, floorY } from '../../src/sim/geometry';
 import { decorAt, fishAt } from '../../src/sim/query';
 import { lifespanMs } from '../../src/sim/species';
 import { createInitialWorld } from '../../src/sim/world';
+
+const FLOOR_Y = floorY(BASE_DIMS);
 
 describe('hit testing', () => {
   const w = createInitialWorld(Date.UTC(2026, 11, 1), 1);

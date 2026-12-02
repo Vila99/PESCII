@@ -26,9 +26,9 @@ function toRest(st: PredatorState, seconds: number): void {
 
 function cruise(world: World, pred: Fish, speed: number, dt: number, rng: Rng): void {
   const t = world.animTime;
-  const d = moveToward(pred, pred.tx, pred.ty, speed, dt, t);
+  const d = moveToward(world, pred, pred.tx, pred.ty, speed, dt, t);
   if (d < 0.5) {
-    const p = randomPointInZone(pred.species, rng, spriteWidth(pred, t));
+    const p = randomPointInZone(world, pred.species, rng, spriteWidth(pred, t));
     pred.tx = p.x;
     pred.ty = p.y;
   }
@@ -63,7 +63,7 @@ export function stepPredator(world: World, dt: number, ctx: SimContext): void {
     case 'patrol': {
       const pellet = pred.hunger > 20 ? nearestPellet(world, pred) : null;
       if (pellet) {
-        moveToward(pred, pellet.x - (spriteWidth(pred, t) - 1) / 2, pellet.y, base, dt, t);
+        moveToward(world, pred, pellet.x - (spriteWidth(pred, t) - 1) / 2, pellet.y, base, dt, t);
         tryEat(world, pred);
       } else {
         cruise(world, pred, base * 0.5, dt, rng);
@@ -95,7 +95,7 @@ export function stepPredator(world: World, dt: number, ctx: SimContext): void {
       const pc = fishCenterX(prey, t);
       const w = spriteWidth(pred, t);
       const tx = pred.x + w / 2 < pc ? pc - w + 1 : pc;
-      moveToward(pred, tx, prey.y, HUNT_SPEED, dt, t);
+      moveToward(world, pred, tx, prey.y, HUNT_SPEED, dt, t);
       if (Math.abs(mouthX(pred, t) - pc) < 1.5 && Math.abs(pred.y - prey.y) < 1) {
         prey.scaredUntil = t + 30;
         prey.hidden = false;

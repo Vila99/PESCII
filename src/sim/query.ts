@@ -16,7 +16,7 @@ export function fishAt(world: World, cx: number, cy: number): Fish | null {
 
 export function decorAt(world: World, cx: number, cy: number): Decor | null {
   for (let i = world.decor.length - 1; i >= 0; i--) {
-    if (decorContains(world.decor[i], cx, cy)) return world.decor[i];
+    if (decorContains(world, world.decor[i], cx, cy)) return world.decor[i];
   }
   return null;
 }

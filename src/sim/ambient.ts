@@ -18,13 +18,13 @@ export function stepAmbient(world: World, dt: number, rng: Rng): void {
       world.chestOpenUntil = t + 3;
       world.chestTimer = rng.range(20, 45);
       const n = rng.int(6, 10);
-      for (let i = 0; i < n; i++) bubble(world, cx + rng.range(-1, 1), decorTop(chest) - rng.range(0, 2), rng);
+      for (let i = 0; i < n; i++) bubble(world, cx + rng.range(-1, 1), decorTop(world, chest) - rng.range(0, 2), rng);
     } else if (world.chestOpenUntil > t && rng.chance(dt * 3)) {
-      bubble(world, cx, decorTop(chest) - 1, rng);
+      bubble(world, cx, decorTop(world, chest) - 1, rng);
     }
   }
   for (const d of world.decor) {
-    if (d.kind === 'plant' && rng.chance(dt * 0.05)) bubble(world, d.x + 1, decorTop(d) - 1, rng);
+    if (d.kind === 'plant' && rng.chance(dt * 0.05)) bubble(world, d.x + 1, decorTop(world, d) - 1, rng);
   }
   for (const b of world.bubbles) {
     b.y -= b.vy * dt;

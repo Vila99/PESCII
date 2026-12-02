@@ -1,5 +1,5 @@
 import { DECOR_DEFS } from '../sim/decor';
-import { GRID_H, GRID_W, SURFACE_Y, WATER_LEFT, WATER_RIGHT, clamp } from '../sim/geometry';
+import { SURFACE_Y, WATER_LEFT, clamp, waterRight } from '../sim/geometry';
 import { decorAt, fishAt } from '../sim/query';
 import type { World } from '../sim/world';
 import type { Painter } from '../render/painter';
@@ -29,7 +29,7 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
       canvas.style.cursor = 'grabbing';
       return;
     }
-    if (c.y >= SURFACE_Y - 1 && c.y <= SURFACE_Y + 1 && c.x > 0 && c.x < GRID_W - 1) {
+    if (c.y >= SURFACE_Y - 1 && c.y <= SURFACE_Y + 1 && c.x > 0 && c.x < getWorld().width - 1) {
       h.feedAt(c.x);
       return;
     }
@@ -41,7 +41,7 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
     const c = painter.cellFromClient(e.clientX, e.clientY);
     const d = getWorld().decor.find((x) => x.id === drag!.id);
     if (!d) return;
-    d.x = clamp(Math.round(c.x - drag.offset), WATER_LEFT, WATER_RIGHT - DECOR_DEFS[d.kind].width + 1);
+    d.x = clamp(Math.round(c.x - drag.offset), WATER_LEFT, waterRight(getWorld()) - DECOR_DEFS[d.kind].width + 1);
   });
 
   const end = () => {
@@ -55,7 +55,7 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
 
   canvas.addEventListener('dblclick', (e) => {
     const c = painter.cellFromClient(e.clientX, e.clientY);
-    if (c.x <= 1 || c.x >= GRID_W - 2 || c.y >= GRID_H - 2) h.tapGlass();
+    if (c.x <= 1 || c.x >= getWorld().width - 2 || c.y >= getWorld().height - 2) h.tapGlass();
   });
 
   window.addEventListener('keydown', (e) => {

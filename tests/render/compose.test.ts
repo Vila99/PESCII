@@ -3,9 +3,13 @@ import { fishColors } from '../../src/render/color';
 import { composeScene } from '../../src/render/compose';
 import { Grid } from '../../src/render/grid';
 import { makeFish, type Fish } from '../../src/sim/fish';
-import { FLOOR_Y, GRID_H, GRID_W } from '../../src/sim/geometry';
+import { BASE_DIMS, floorY } from '../../src/sim/geometry';
 import { lifespanMs } from '../../src/sim/species';
 import { createInitialWorld } from '../../src/sim/world';
+
+const FLOOR_Y = floorY(BASE_DIMS);
+const GRID_W = BASE_DIMS.width;
+const GRID_H = BASE_DIMS.height;
 
 function guppy(x: number, y: number, extra: Partial<Fish> = {}): Fish {
   return {

@@ -1,6 +1,6 @@
 import { DECOR_DEFS, decorCenter, type Decor, type DecorKind } from './decor';
 import { spriteWidth, stageOf, type Fish } from './fish';
-import { FLOOR_Y, GRID_W, SURFACE_Y, WATER_LEFT, WATER_RIGHT, clamp } from './geometry';
+import { SURFACE_Y, WATER_LEFT, clamp, floorY, waterRight } from './geometry';
 import type { Rng } from './rng';
 import { SPECIES } from './species';
 import { addLog, zoneBounds, type Pellet, type World } from './world';
@@ -40,7 +40,7 @@ export function findHidingSpot(world: World, f: Fish, prefer: DecorKind[] = []):
   const allowed: DecorKind[] = sp.home === 'anemone' ? [...HIDE_KINDS, 'anemone'] : HIDE_KINDS;
   const cx = fishCenterX(f, world.animTime);
   const dist = (d: Decor) => {
-    const c = decorCenter(d);
+    const c = decorCenter(world, d);
     return Math.hypot(c.x - cx, c.y - f.y);
   };
   const free = world.decor
@@ -49,16 +49,16 @@ export function findHidingSpot(world: World, f: Fish, prefer: DecorKind[] = []):
   return free.find((d) => prefer.includes(d.kind)) ?? free[0] ?? null;
 }
 
-function setHideTarget(f: Fish, spot: Decor, t: number): void {
-  const c = decorCenter(spot);
+function setHideTarget(world: World, f: Fish, spot: Decor, t: number): void {
+  const c = decorCenter(world, spot);
   f.hideTarget = spot.id;
   f.tx = c.x - (spriteWidth(f, t) - 1) / 2;
-  f.ty = SPECIES[f.species].bottomDweller ? FLOOR_Y : c.y;
+  f.ty = SPECIES[f.species].bottomDweller ? floorY(world) : c.y;
 }
 
 export function nearestPellet(world: World, f: Fish): Pellet | null {
   const sp = SPECIES[f.species];
-  const { top, bottom } = zoneBounds(f.species);
+  const { top, bottom } = zoneBounds(world, f.species);
   const cx = fishCenterX(f, world.animTime);
   let best: Pellet | null = null;
   let bestD = Infinity;
@@ -88,7 +88,7 @@ export function tryEat(world: World, f: Fish): boolean {
   return true;
 }
 
-export function moveToward(f: Fish, tx: number, ty: number, speed: number, dt: number, t: number): number {
+export function moveToward(world: World, f: Fish, tx: number, ty: number, speed: number, dt: number, t: number): number {
   const dx = tx - f.x;
   const dy = ty - f.y;
   const dist = Math.hypot(dx, dy);
@@ -100,34 +100,34 @@ export function moveToward(f: Fish, tx: number, ty: number, speed: number, dt: n
   if (dx > 0.05) f.facing = 1;
   else if (dx < -0.05) f.facing = -1;
   const w = spriteWidth(f, t);
-  f.x = clamp(f.x, WATER_LEFT, WATER_RIGHT - w + 1);
-  f.y = SPECIES[f.species].bottomDweller ? FLOOR_Y : clamp(f.y, SURFACE_Y, FLOOR_Y);
+  f.x = clamp(f.x, WATER_LEFT, waterRight(world) - w + 1);
+  f.y = SPECIES[f.species].bottomDweller ? floorY(world) : clamp(f.y, SURFACE_Y, floorY(world));
   return Math.hypot(tx - f.x, ty - f.y);
 }
 
 function pickWander(world: World, f: Fish, rng: Rng): void {
   const sp = SPECIES[f.species];
   const w = spriteWidth(f, world.animTime);
-  const { top, bottom } = zoneBounds(f.species);
-  let x = rng.range(WATER_LEFT, WATER_RIGHT - w + 1);
-  let y = sp.bottomDweller ? FLOOR_Y : rng.range(top, bottom);
+  const { top, bottom } = zoneBounds(world, f.species);
+  let x = rng.range(WATER_LEFT, waterRight(world) - w + 1);
+  let y = sp.bottomDweller ? floorY(world) : rng.range(top, bottom);
   if (f.genes.trait === 'curious' && !sp.bottomDweller && rng.chance(0.3)) {
-    y = rng.range(SURFACE_Y + 1, FLOOR_Y - 1);
+    y = rng.range(SURFACE_Y + 1, floorY(world) - 1);
   }
   if (sp.schooling && rng.chance(0.7)) {
     const mates = world.fish.filter((o) => o !== f && o.species === f.species && !o.hidden && !o.departing);
     if (mates.length > 0) {
       const mx = mates.reduce((s, o) => s + o.x, 0) / mates.length;
       const my = mates.reduce((s, o) => s + o.y, 0) / mates.length;
-      x = clamp(mx + rng.range(-6, 6), WATER_LEFT, WATER_RIGHT - w + 1);
+      x = clamp(mx + rng.range(-6, 6), WATER_LEFT, waterRight(world) - w + 1);
       y = clamp(my + rng.range(-3, 3), top, bottom);
     }
   }
   if (sp.home === 'anemone' && rng.chance(0.8)) {
     const home = world.decor.find((d) => d.kind === 'anemone');
     if (home) {
-      x = clamp(home.x + rng.range(-4, DECOR_DEFS.anemone.width + 2), WATER_LEFT, WATER_RIGHT - w + 1);
-      y = clamp(FLOOR_Y - 3 - rng.range(0, 4), top, bottom);
+      x = clamp(home.x + rng.range(-4, DECOR_DEFS.anemone.width + 2), WATER_LEFT, waterRight(world) - w + 1);
+      y = clamp(floorY(world) - 3 - rng.range(0, 4), top, bottom);
     }
   }
   f.tx = x;
@@ -177,10 +177,10 @@ function decide(world: World, f: Fish, ctx: SimContext): void {
     if (f.mode !== 'flee') {
       f.mode = 'flee';
       const spot = findHidingSpot(world, f);
-      if (spot) setHideTarget(f, spot, t);
+      if (spot) setHideTarget(world, f, spot, t);
       else {
         f.hideTarget = null;
-        f.tx = f.x < GRID_W / 2 ? WATER_LEFT : WATER_RIGHT - spriteWidth(f, t) + 1;
+        f.tx = f.x < world.width / 2 ? WATER_LEFT : waterRight(world) - spriteWidth(f, t) + 1;
         f.ty = f.y;
       }
     }
@@ -197,7 +197,7 @@ function decide(world: World, f: Fish, ctx: SimContext): void {
       return;
     }
     const spot = findHidingSpot(world, f, sp.home === 'anemone' ? ['anemone'] : ['cave']);
-    if (spot) setHideTarget(f, spot, t);
+    if (spot) setHideTarget(world, f, spot, t);
     else {
       f.hideTarget = null;
       f.tx = f.x;
@@ -234,12 +234,12 @@ function act(world: World, f: Fish, dt: number, rng: Rng): void {
       return;
     case 'sleep': {
       if (f.hidden) return;
-      const d = moveToward(f, f.tx, f.ty, speedOf(f) * 0.6, dt, t);
+      const d = moveToward(world, f, f.tx, f.ty, speedOf(f) * 0.6, dt, t);
       if (d < 0.6 && f.hideTarget !== null) f.hidden = true;
       return;
     }
     case 'flee': {
-      const d = moveToward(f, f.tx, f.ty, speedOf(f), dt, t);
+      const d = moveToward(world, f, f.tx, f.ty, speedOf(f), dt, t);
       if (d < 0.6 && f.hideTarget !== null) {
         f.hidden = true;
         f.mode = 'hide';
@@ -247,11 +247,11 @@ function act(world: World, f: Fish, dt: number, rng: Rng): void {
       return;
     }
     case 'eat':
-      moveToward(f, f.tx, f.ty, speedOf(f), dt, t);
+      moveToward(world, f, f.tx, f.ty, speedOf(f), dt, t);
       tryEat(world, f);
       return;
     case 'wander': {
-      const d = moveToward(f, f.tx, f.ty, speedOf(f), dt, t);
+      const d = moveToward(world, f, f.tx, f.ty, speedOf(f), dt, t);
       if (d < 0.5) {
         f.mode = 'pause';
         f.modeUntil = t + rng.range(0.5, 3) * (f.genes.trait === 'lazy' ? 2 : 1);

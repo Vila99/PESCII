@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { canClean, canFeed, clean, feed, stepPellets } from '../../src/sim/feeding';
-import { FLOOR_Y } from '../../src/sim/geometry';
+import { BASE_DIMS, floorY } from '../../src/sim/geometry';
 import { Rng } from '../../src/sim/rng';
 import { HOUR } from '../../src/sim/time';
 import { createInitialWorld } from '../../src/sim/world';
+
+const FLOOR_Y = floorY(BASE_DIMS);
 
 const day = (d: number, h = 10) => new Date(2026, 11, d, h).getTime();
 

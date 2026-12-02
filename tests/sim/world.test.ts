@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { addLog, createInitialWorld, LOG_LIMIT, population, zoneBounds } from '../../src/sim/world';
-import { FLOOR_Y, SURFACE_Y, WATER_LEFT, WATER_RIGHT } from '../../src/sim/geometry';
+import { BASE_DIMS, SURFACE_Y, WATER_LEFT, floorY, waterRight } from '../../src/sim/geometry';
 import { stageOf } from '../../src/sim/fish';
+
+const FLOOR_Y = floorY(BASE_DIMS);
+const WATER_RIGHT = waterRight(BASE_DIMS);
 
 const T0 = new Date(2026, 11, 1, 10, 0).getTime();
 
@@ -36,7 +39,7 @@ describe('createInitialWorld', () => {
   });
 
   it('bottom dwellers live on the floor', () => {
-    expect(zoneBounds('shrimp')).toEqual({ top: FLOOR_Y, bottom: FLOOR_Y });
+    expect(zoneBounds(BASE_DIMS, 'shrimp')).toEqual({ top: FLOOR_Y, bottom: FLOOR_Y });
   });
 });
 

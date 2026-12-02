@@ -2,11 +2,11 @@ import { DECOR_DEFS } from './decor';
 import { updateStreak } from './feeding';
 import { stageOf, type Fish } from './fish';
 import { inheritGenes, randomGenes } from './genetics';
-import { FLOOR_Y, clamp } from './geometry';
+import { clamp, floorY } from './geometry';
 import type { Rng } from './rng';
 import { SPECIES, SPECIES_IDS, lifespanMs, type SpeciesId } from './species';
 import { DAY, HOUR } from './time';
-import { addLog, newId, population, POP_LIMIT, randomPointInZone, spawnFish, type Egg, type Pellet, type World } from './world';
+import { addLog, newId, population, popLimit, randomPointInZone, spawnFish, type Egg, type Pellet, type World } from './world';
 
 export const HUNGER_FULL_MS = 36 * HOUR;
 export const ARRIVAL_DELAY_MS = 12 * HOUR;
@@ -101,7 +101,7 @@ function updateDirt(world: World, dtMs: number): void {
 }
 
 export function breedingChance(world: World): number {
-  const room = POP_LIMIT - population(world) - world.eggs.length;
+  const room = popLimit(world) - population(world) - world.eggs.length;
   if (room <= 0) return 0;
   const popFactor = Math.min(1, room / 10);
   const dirtFactor = world.dirt > 85 ? 0 : world.dirt > 60 ? 0.5 : 1;
@@ -129,7 +129,7 @@ function tryBreed(world: World, id: SpeciesId, now: number, rng: Rng): void {
   const p = breedingChance(world);
   if (p <= 0 || !rng.chance(p)) return;
   const sp = SPECIES[id];
-  const room = POP_LIMIT - population(world) - world.eggs.length;
+  const room = popLimit(world) - population(world) - world.eggs.length;
   const a = rng.pick(adults);
   const b = rng.pick(adults.filter((f) => f !== a));
   const n = Math.min(room, rng.int(sp.clutch[0], sp.clutch[1]));
@@ -143,7 +143,7 @@ function tryBreed(world: World, id: SpeciesId, now: number, rng: Rng): void {
       genes: inheritGenes(sp, a.genes, b.genes, rng, world.streak),
       parents: [a.name, b.name],
       x: anchor && def ? anchor.x + rng.range(0, def.width - 1) : a.x,
-      y: anchor && def ? FLOOR_Y - rng.int(0, def.height - 1) : a.y,
+      y: anchor && def ? floorY(world) - rng.int(0, def.height - 1) : a.y,
       hatchInMs: rng.range(DAY, 2 * DAY),
     });
   }
@@ -169,11 +169,11 @@ function restock(world: World, dtMs: number, now: number, rng: Rng, summary: Lif
       continue;
     }
     const sp = SPECIES[id];
-    if (!sp.predator && population(world) + world.eggs.length >= POP_LIMIT) {
+    if (!sp.predator && population(world) + world.eggs.length >= popLimit(world)) {
       world.arrivalInMs[id] = 0;
       continue;
     }
-    const pos = randomPointInZone(id, rng, sp.sprites.adult.length);
+    const pos = randomPointInZone(world, id, rng, sp.sprites.adult.length);
     const f = spawnFish(world, rng, id, randomGenes(sp, rng), lifespanMs(id) * 0.36, pos, null);
     delete world.arrivalInMs[id];
     summary.arrivals.push(f.name);

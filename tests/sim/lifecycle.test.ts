@@ -4,7 +4,10 @@ import { breedingChance, stepLife } from '../../src/sim/lifecycle';
 import { Rng } from '../../src/sim/rng';
 import { lifespanMs, type SpeciesId } from '../../src/sim/species';
 import { DAY, HOUR, MINUTE } from '../../src/sim/time';
-import { createInitialWorld, POP_LIMIT, population, type World } from '../../src/sim/world';
+import { BASE_DIMS } from '../../src/sim/geometry';
+import { createInitialWorld, popLimit, population, type World } from '../../src/sim/world';
+
+const POP_LIMIT = popLimit(BASE_DIMS);
 
 const T0 = new Date(2026, 11, 1, 10).getTime();
 

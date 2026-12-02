@@ -1,5 +1,5 @@
 import { spriteWidth } from './fish';
-import { FLOOR_Y, WATER_LEFT, WATER_RIGHT, clamp } from './geometry';
+import { WATER_LEFT, clamp, floorY, waterRight } from './geometry';
 import { emptySummary, stepLife, type LifeSummary } from './lifecycle';
 import type { Rng } from './rng';
 import { DAY, MINUTE } from './time';
@@ -26,7 +26,7 @@ export function catchUp(world: World, now: number, rng: Rng): CatchupSummary {
     for (const p of world.pellets) {
       if (!p.onFloor) {
         p.onFloor = true;
-        p.y = FLOOR_Y;
+        p.y = floorY(world);
       }
     }
   }
@@ -48,9 +48,9 @@ export function catchUp(world: World, now: number, rng: Rng): CatchupSummary {
 function settle(world: World): void {
   world.fish = world.fish.filter((f) => !f.departing);
   for (const f of world.fish) {
-    const { top, bottom } = zoneBounds(f.species);
+    const { top, bottom } = zoneBounds(world, f.species);
     const w = spriteWidth(f, world.animTime);
-    f.x = clamp(f.x, WATER_LEFT, WATER_RIGHT - w + 1);
+    f.x = clamp(f.x, WATER_LEFT, waterRight(world) - w + 1);
     f.y = clamp(f.y, top, bottom);
     f.mode = 'wander';
     f.tx = f.x;

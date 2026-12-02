@@ -6,7 +6,7 @@ import { Painter } from './render/painter';
 import { startle } from './sim/behavior';
 import { catchUp, type CatchupSummary } from './sim/catchup';
 import { clean, feed } from './sim/feeding';
-import { GRID_H, GRID_W } from './sim/geometry';
+import { BASE_DIMS } from './sim/geometry';
 import { Rng } from './sim/rng';
 import { tickWorld } from './sim/tick';
 import { daylight, isNight } from './sim/time';
@@ -24,7 +24,7 @@ import { renderJournal } from './ui/journal';
 
 const canvas = document.getElementById('tank') as HTMLCanvasElement;
 const journalEl = document.getElementById('journal') as HTMLElement;
-const grid = new Grid(GRID_W, GRID_H);
+const grid = new Grid(BASE_DIMS.width, BASE_DIMS.height);
 const painter = new Painter(canvas, grid);
 const lock = createTabLock(localStorage, crypto.randomUUID(), () => Date.now());
 

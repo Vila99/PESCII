@@ -1,6 +1,6 @@
 import { decorTop, type Decor, type DecorKind } from '../sim/decor';
 import type { Fish } from '../sim/fish';
-import { FLOOR_Y, GRID_H, GRID_W, SURFACE_Y } from '../sim/geometry';
+import { SURFACE_Y, floorY } from '../sim/geometry';
 import type { World } from '../sim/world';
 import { EYE, fishColors, hslCss, type Hsl } from './color';
 import type { Grid } from './grid';
@@ -43,9 +43,9 @@ function decorColor(kind: DecorKind, ch: string, row: number, rows: number): { c
   }
 }
 
-function drawDecor(grid: Grid, d: Decor, t: number, light: number, chestOpen: boolean): void {
+function drawDecor(world: World, grid: Grid, d: Decor, t: number, light: number, chestOpen: boolean): void {
   const lines = decorLines(d, t, chestOpen);
-  const top = decorTop(d);
+  const top = decorTop(world, d);
   lines.forEach((line, r) => {
     for (let i = 0; i < line.length; i++) {
       const ch = line[i];
@@ -76,27 +76,28 @@ function drawFish(grid: Grid, f: Fish, t: number, light: number, selected: boole
 export function composeScene(world: World, grid: Grid, ctx: SceneCtx): void {
   const t = world.animTime;
   const L = ctx.light;
+  if (grid.w !== world.width || grid.h !== world.height) throw new Error('Grid size mismatch');
   grid.clear();
 
-  for (let y = FLOOR_Y + 1; y < GRID_H - 1; y++) {
-    for (let x = 1; x < GRID_W - 1; x++) {
+  for (let y = floorY(world) + 1; y < world.height - 1; y++) {
+    for (let x = 1; x < world.width - 1; x++) {
       grid.put(x, y, SAND_CHARS[Math.floor(hash(x, y) * SAND_CHARS.length)], hslCss(SAND, L));
     }
   }
-  for (let x = 1; x < GRID_W - 1; x++) {
+  for (let x = 1; x < world.width - 1; x++) {
     const v = Math.sin(x * 0.3 + t * 2);
     grid.put(x, SURFACE_Y - 1, v > 0.5 ? '≈' : v > -0.3 ? '~' : '-', hslCss(SURFACE, L));
   }
-  for (let y = SURFACE_Y - 1; y < GRID_H; y++) {
+  for (let y = SURFACE_Y - 1; y < world.height; y++) {
     grid.put(0, y, '|', hslCss(GLASS, L));
-    grid.put(GRID_W - 1, y, '|', hslCss(GLASS, L));
+    grid.put(world.width - 1, y, '|', hslCss(GLASS, L));
   }
-  for (let x = 0; x < GRID_W; x++) grid.put(x, GRID_H - 1, x === 0 || x === GRID_W - 1 ? '+' : '=', hslCss(GLASS, L));
+  for (let x = 0; x < world.width; x++) grid.put(x, world.height - 1, x === 0 || x === world.width - 1 ? '+' : '=', hslCss(GLASS, L));
 
   const algae = Math.floor((world.dirt / 100) * 80);
   for (let i = 0; i < algae; i++) {
-    const x = 1 + Math.floor(hash(i, 1) * (GRID_W - 2));
-    const y = SURFACE_Y + Math.floor(hash(i, 2) * (FLOOR_Y - SURFACE_Y));
+    const x = 1 + Math.floor(hash(i, 1) * (world.width - 2));
+    const y = SURFACE_Y + Math.floor(hash(i, 2) * (floorY(world) - SURFACE_Y));
     grid.put(x, y, '~%"'[i % 3], hslCss(ALGAE, L));
   }
 
@@ -108,6 +109,6 @@ export function composeScene(world: World, grid: Grid, ctx: SceneCtx): void {
 
   for (const f of world.fish) if (f.hidden) drawFish(grid, f, t, L, f.id === ctx.selectedId);
   const chestOpen = world.chestOpenUntil > t;
-  for (const d of world.decor) drawDecor(grid, d, t, L, chestOpen);
+  for (const d of world.decor) drawDecor(world, grid, d, t, L, chestOpen);
   for (const f of world.fish) if (!f.hidden) drawFish(grid, f, t, L, f.id === ctx.selectedId);
 }

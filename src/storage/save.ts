@@ -1,6 +1,7 @@
 import { DECOR_DEFS } from '../sim/decor';
 import { SPECIES } from '../sim/species';
 import { FORMAT_VERSION, type World } from '../sim/world';
+import { BASE_DIMS } from '../sim/geometry';
 
 export const SAVE_KEY = 'pecera.world';
 export const CORRUPT_BACKUP_KEY = 'pecera.world.corrupt';
@@ -91,7 +92,11 @@ export function parseWorld(json: string, migrations: Record<number, Migration> =
   }
   const err = validateWorld(migrated);
   if (err) return { ok: false, error: err };
-  return { ok: true, world: migrated as World };
+  const world = migrated as World;
+  // Provisional hasta la migración formal (v2): guardados sin dimensiones usan el tamaño base.
+  world.width ??= BASE_DIMS.width;
+  world.height ??= BASE_DIMS.height;
+  return { ok: true, world };
 }
 
 export function loadWorld(storage: Pick<Storage, 'getItem'>): LoadResult {

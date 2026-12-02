@@ -1,5 +1,5 @@
 import { canClean, canFeed } from '../sim/feeding';
-import { POP_LIMIT, population, type World } from '../sim/world';
+import { popLimit, population, type World } from '../sim/world';
 import { formatDuration, msUntilMidnight } from './format';
 
 export interface ControlHandlers {
@@ -41,7 +41,7 @@ export function updateStatus(world: World, now: number): void {
   light.setAttribute('aria-pressed', String(world.lightOn));
   setText(light, world.lightOn ? 'Luz nocturna: encendida' : 'Luz nocturna: apagada');
   setText($('st-streak'), `♥ ${world.streak}`);
-  setText($('st-pop'), `Peces ${population(world)}/${POP_LIMIT}`);
+  setText($('st-pop'), `Peces ${population(world)}/${popLimit(world)}`);
   setText($('st-dirt'), `Suciedad ${Math.round(world.dirt)}%`);
 }
 
