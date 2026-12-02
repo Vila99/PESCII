@@ -1,0 +1,449 @@
+{
+  "formatVersion": 1,
+  "rngState": 3852487518,
+  "nextId": 44,
+  "fish": [
+    {
+      "id": 11,
+      "name": "Piki",
+      "species": "guppy",
+      "genes": {
+        "hue": 281.7719877976924,
+        "hue2": 264.44838180206716,
+        "pattern": "solid",
+        "trait": "lazy",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 771360000,
+      "hunger": 100,
+      "x": 57.59565284731798,
+      "y": 5.0542448091669945,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 57.59565284731798,
+      "ty": 5.0542448091669945,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 12,
+      "name": "Tiral",
+      "species": "guppy",
+      "genes": {
+        "hue": 182.1616138704121,
+        "hue2": 211.68667919933796,
+        "pattern": "spots",
+        "trait": "curious",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 771360000,
+      "hunger": 100,
+      "x": 90.4546085910406,
+      "y": 10.621182038832924,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 90.4546085910406,
+      "ty": 10.621182038832924,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 13,
+      "name": "Boral",
+      "species": "clownfish",
+      "genes": {
+        "hue": 29.883518055081367,
+        "hue2": 198.61775927245617,
+        "pattern": "spots",
+        "trait": "curious",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 1255200000,
+      "hunger": 100,
+      "x": 60.11932780244388,
+      "y": 30.88203961518593,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 60.11932780244388,
+      "ty": 30.88203961518593,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 14,
+      "name": "Bona",
+      "species": "clownfish",
+      "genes": {
+        "hue": 17.019859686493874,
+        "hue2": 209.6489934436977,
+        "pattern": "solid",
+        "trait": "glutton",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 1257810000,
+      "hunger": 100,
+      "x": 38.35352305555716,
+      "y": 29.919603356393054,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 38.35352305555716,
+      "ty": 29.919603356393054,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 15,
+      "name": "Peni",
+      "species": "angelfish",
+      "genes": {
+        "hue": 212.48867860995233,
+        "hue2": 45.18947250209749,
+        "pattern": "stripes",
+        "trait": "glutton",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 1741650000,
+      "hunger": 100,
+      "x": 102.24739620927721,
+      "y": 11.635570061253384,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 102.24739620927721,
+      "ty": 11.635570061253384,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 16,
+      "name": "Rulo",
+      "species": "angelfish",
+      "genes": {
+        "hue": 203.7243399512954,
+        "hue2": 48.36329007521272,
+        "pattern": "stripes",
+        "trait": "lazy",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 1739040000,
+      "hunger": 100,
+      "x": 96.56694803666323,
+      "y": 16.985116815858056,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 96.56694803666323,
+      "ty": 16.985116815858056,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 17,
+      "name": "Cosol",
+      "species": "pufferfish",
+      "genes": {
+        "hue": 51.43356987088919,
+        "hue2": 35.72505849879235,
+        "pattern": "stripes",
+        "trait": "timid",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 1497120000,
+      "hunger": 100,
+      "x": 40.5041549957823,
+      "y": 21.561393222678454,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 40.5041549957823,
+      "ty": 21.561393222678454,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 18,
+      "name": "Niki",
+      "species": "pufferfish",
+      "genes": {
+        "hue": 55.34734405949712,
+        "hue2": 21.057337974198163,
+        "pattern": "stripes",
+        "trait": "lazy",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 1497120000,
+      "hunger": 100,
+      "x": 73.6702807659749,
+      "y": 19.129788516741247,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 73.6702807659749,
+      "ty": 19.129788516741247,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 19,
+      "name": "Fade",
+      "species": "shrimp",
+      "genes": {
+        "hue": 8.372651939280331,
+        "hue2": 28.59627077355981,
+        "pattern": "spots",
+        "trait": "glutton",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 1015890000,
+      "hunger": 100,
+      "x": 102.38356317998841,
+      "y": 35,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 102.38356317998841,
+      "ty": 35,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 20,
+      "name": "Keni",
+      "species": "shrimp",
+      "genes": {
+        "hue": 12.975502703338861,
+        "hue2": 25.798212504014373,
+        "pattern": "solid",
+        "trait": "curious",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 1013280000,
+      "hunger": 100,
+      "x": 10.189788332441822,
+      "y": 35,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 10.189788332441822,
+      "ty": 35,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 21,
+      "name": "Miba",
+      "species": "snail",
+      "genes": {
+        "hue": 37.17541901394725,
+        "hue2": 33.265231237746775,
+        "pattern": "spots",
+        "trait": "glutton",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 1499730000,
+      "hunger": 100,
+      "x": 64.89890700392425,
+      "y": 21.185036581242457,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 64.89890700392425,
+      "ty": 21.185036581242457,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 22,
+      "name": "Tini",
+      "species": "snail",
+      "genes": {
+        "hue": 21.78196166176349,
+        "hue2": 25.897711743600667,
+        "pattern": "solid",
+        "trait": "lazy",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 1497120000,
+      "hunger": 100,
+      "x": 114.38990431372076,
+      "y": 13.92447564122267,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 114.38990431372076,
+      "ty": 13.92447564122267,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    },
+    {
+      "id": 23,
+      "name": "Luni",
+      "species": "swordfish",
+      "genes": {
+        "hue": 204.39229702576995,
+        "hue2": 220.809876434505,
+        "pattern": "solid",
+        "trait": "curious",
+        "rare": "none"
+      },
+      "parents": null,
+      "ageMs": 1980960000,
+      "hunger": 100,
+      "x": 79.86050194874406,
+      "y": 7.023262439877726,
+      "facing": 1,
+      "mode": "wander",
+      "tx": 79.86050194874406,
+      "ty": 7.023262439877726,
+      "modeUntil": 0,
+      "hideTarget": null,
+      "hidden": false,
+      "scaredUntil": 0,
+      "inflatedUntil": 0,
+      "departing": false
+    }
+  ],
+  "eggs": [],
+  "decor": [
+    {
+      "id": 1,
+      "kind": "plant",
+      "x": 6
+    },
+    {
+      "id": 2,
+      "kind": "rock",
+      "x": 14
+    },
+    {
+      "id": 3,
+      "kind": "cave",
+      "x": 24
+    },
+    {
+      "id": 4,
+      "kind": "plant",
+      "x": 40
+    },
+    {
+      "id": 5,
+      "kind": "anemone",
+      "x": 50
+    },
+    {
+      "id": 6,
+      "kind": "plant",
+      "x": 64
+    },
+    {
+      "id": 7,
+      "kind": "chest",
+      "x": 76
+    },
+    {
+      "id": 8,
+      "kind": "rock",
+      "x": 88
+    },
+    {
+      "id": 9,
+      "kind": "plant",
+      "x": 100
+    },
+    {
+      "id": 10,
+      "kind": "plant",
+      "x": 110
+    }
+  ],
+  "pellets": [],
+  "bubbles": [],
+  "dirt": 100,
+  "lastSimulatedAt": 1796374800000,
+  "lastFedDay": "2026-12-01",
+  "lastCleanedDay": null,
+  "streak": 0,
+  "streakCheckedDay": "2026-12-03",
+  "lightOn": false,
+  "log": [
+    {
+      "t": 1796115600000,
+      "kind": "care",
+      "text": "Les diste de comer (racha ♥ 1)"
+    },
+    {
+      "t": 1796115600000,
+      "kind": "info",
+      "text": "Tu pecera está lista. ¡Bienvenido!"
+    }
+  ],
+  "breedAccumMs": {
+    "guppy": 0,
+    "clownfish": 0,
+    "angelfish": 0,
+    "pufferfish": 0,
+    "shrimp": 0,
+    "snail": 0
+  },
+  "arrivalInMs": {},
+  "predator": {
+    "mode": "patrol",
+    "targetId": null,
+    "timer": 90
+  },
+  "chestTimer": 10,
+  "chestOpenUntil": 0,
+  "animTime": 0
+}
