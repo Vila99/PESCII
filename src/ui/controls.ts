@@ -1,4 +1,5 @@
 import { canClean, canFeed } from '../sim/feeding';
+import { unseenCount } from '../sim/bestiary';
 import { popLimit, population, type World } from '../sim/world';
 import { formatDuration, msUntilMidnight } from './format';
 import { unreadCount } from './journal';
@@ -40,6 +41,11 @@ export function updateStatus(world: World, now: number): void {
   const badge = $('journal-badge');
   badge.hidden = unread === 0;
   setText(badge, unread > 99 ? '99+' : String(unread));
+  setText($('btn-book').querySelector('.lbl') as HTMLElement, short ? $('btn-book').dataset.short! : 'Bestiario');
+  const unseen = unseenCount(world.bestiary);
+  const bookBadge = $('book-badge');
+  bookBadge.hidden = unseen === 0;
+  setText(bookBadge, String(unseen));
   setText($('st-streak'), `♥ ${world.streak}`);
   setText($('st-pop'), `Peces ${population(world)}/${popLimit(world)}`);
   setText($('st-dirt'), `Suciedad ${Math.round(world.dirt)}%`);

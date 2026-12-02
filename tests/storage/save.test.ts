@@ -69,8 +69,8 @@ describe('save format', () => {
 
   it('rejects a migration that does not advance formatVersion', () => {
     const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
-    const migrations = { 2: (r: any) => ({ ...r }) };
-    expect(parseWorld(JSON.stringify(raw), migrations, 3).ok).toBe(false);
+    const migrations = { 3: (r: any) => ({ ...r }) };
+    expect(parseWorld(JSON.stringify(raw), migrations, 4).ok).toBe(false);
   });
 
   it('rejects eggs with non-object elements and names the field', () => {
@@ -91,8 +91,8 @@ describe('save format', () => {
 
   it('applies migrations up to the target version', () => {
     const raw = JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
-    const migrations = { 2: (r: any) => ({ ...r, formatVersion: 3, migrated: true }) };
-    const res = parseWorld(JSON.stringify(raw), migrations, 3);
+    const migrations = { 3: (r: any) => ({ ...r, formatVersion: 4, migrated: true }) };
+    const res = parseWorld(JSON.stringify(raw), migrations, 4);
     expect(res.ok).toBe(true);
     if (res.ok) expect((res.world as any).migrated).toBe(true);
   });
@@ -138,5 +138,50 @@ describe('range validation of imported worlds', () => {
   });
   it('accepts a normal world', () => {
     expect(mutated(() => {})).toBe(true);
+  });
+
+  describe('bestiary validation', () => {
+    const base = () => JSON.parse(serializeWorld(createInitialWorld(T0, 3)));
+    const bad = (mut: (r: any) => void) => {
+      const raw = base();
+      mut(raw);
+      const res = parseWorld(JSON.stringify(raw));
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.error).toContain('bestiary');
+    };
+    const disc = { species: 'guppy', rare: 'golden', name: 'X', t: 1, parents: null };
+
+    it('accepts a valid bestiary', () => {
+      const raw = base();
+      raw.bestiary.discoveries = [disc, { ...disc, parents: ['A', 'B'] }];
+      raw.bestiary.rareLog = [disc];
+      raw.bestiary.births = { guppy: 3 };
+      expect(parseWorld(JSON.stringify(raw)).ok).toBe(true);
+    });
+    it('rejects a missing or non-object bestiary', () => {
+      bad((r) => { delete r.bestiary; });
+      bad((r) => { r.bestiary = []; });
+    });
+    it('rejects bad births/arrivals', () => {
+      bad((r) => { r.bestiary.births = []; });
+      bad((r) => { r.bestiary.births = { dragon: 1 }; });
+      bad((r) => { r.bestiary.arrivals = { guppy: -1 }; });
+      bad((r) => { r.bestiary.arrivals = { guppy: 'x' }; });
+    });
+    it('rejects bad discoveries', () => {
+      bad((r) => { r.bestiary.discoveries = {}; });
+      bad((r) => { r.bestiary.discoveries = Array(22).fill(disc); });
+      bad((r) => { r.bestiary.discoveries = [{ ...disc, species: 'dragon' }]; });
+      bad((r) => { r.bestiary.discoveries = [{ ...disc, rare: 'none' }]; });
+      bad((r) => { r.bestiary.discoveries = [{ ...disc, name: 3 }]; });
+      bad((r) => { r.bestiary.discoveries = [{ ...disc, t: null }]; });
+      bad((r) => { r.bestiary.discoveries = [{ ...disc, parents: ['A'] }]; });
+      bad((r) => { r.bestiary.discoveries = [null]; });
+    });
+    it('rejects bad rareLog and seenAt', () => {
+      bad((r) => { r.bestiary.rareLog = Array(201).fill(disc); });
+      bad((r) => { r.bestiary.rareLog = [{ ...disc, rare: 'x' }]; });
+      bad((r) => { r.bestiary.seenAt = 'a'; });
+    });
   });
 });

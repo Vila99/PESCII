@@ -4,7 +4,9 @@ import { FORMAT_VERSION, type World } from '../sim/world';
 import { MAX_COLS, MAX_ROWS, MIN_COLS, MIN_ROWS, WATER_LEFT } from '../sim/geometry';
 import { DAY } from '../sim/time';
 import { PLANT_DEFS, type PlantKind } from '../sim/plants';
-import { migrateV1toV2 } from './migrations';
+import { RARE_LOG_LIMIT } from '../sim/bestiary';
+import { RARES } from '../sim/genetics';
+import { migrateV1toV2, migrateV2toV3 } from './migrations';
 
 export const SAVE_KEY = 'pecera.world';
 export const CORRUPT_BACKUP_KEY = 'pecera.world.corrupt';
@@ -13,7 +15,7 @@ export const CORRUPT_BACKUP_KEY = 'pecera.world.corrupt';
 export type Migration = (raw: any) => any;
 
 /** MIGRATIONS[n] convierte un guardado de la versión n a la n + 1. */
-export const MIGRATIONS: Record<number, Migration> = { 1: migrateV1toV2 };
+export const MIGRATIONS: Record<number, Migration> = { 1: migrateV1toV2, 2: migrateV2toV3 };
 
 export type ParseResult = { ok: true; world: World } | { ok: false; error: string };
 export type LoadResult =
@@ -87,6 +89,31 @@ export function validateWorld(raw: unknown): string | null {
       (p.x as number) < WATER_LEFT || (p.x as number) > (raw.width as number)
     ) return 'Hay una planta con datos inválidos';
   }
+  return validateBestiary(raw.bestiary);
+}
+
+const isSpeciesKey = (k: string) => Object.hasOwn(SPECIES, k);
+const isRecord = (d: unknown): boolean =>
+  isObj(d) && typeof d.species === 'string' && isSpeciesKey(d.species) &&
+  typeof d.rare === 'string' && (RARES as string[]).includes(d.rare) &&
+  typeof d.name === 'string' && isNum(d.t) &&
+  (d.parents === null || (Array.isArray(d.parents) && d.parents.length === 2 && d.parents.every((p) => typeof p === 'string')));
+
+function validateBestiary(b: unknown): string | null {
+  const err = 'Campo inválido: bestiary';
+  if (!isObj(b) || Array.isArray(b)) return err;
+  for (const k of ['births', 'arrivals']) {
+    const m = b[k];
+    if (!isObj(m) || Array.isArray(m)) return err;
+    for (const [key, v] of Object.entries(m)) {
+      if (!isSpeciesKey(key) || !isNum(v) || v < 0) return err;
+    }
+  }
+  if (!Array.isArray(b.discoveries) || b.discoveries.length > RARES.length * Object.keys(SPECIES).length) return err;
+  if (!b.discoveries.every((d) => isRecord(d))) return err;
+  if (!Array.isArray(b.rareLog) || b.rareLog.length > RARE_LOG_LIMIT) return err;
+  if (!b.rareLog.every((d) => isRecord(d))) return err;
+  if (!isNum(b.seenAt)) return err;
   return null;
 }
 

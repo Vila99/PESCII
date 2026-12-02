@@ -17,6 +17,9 @@
         <button id="btn-journal" type="button" aria-expanded="false" aria-controls="journal-panel" data-short="[diario]">
           <span class="lbl">Diario</span><span id="journal-badge" class="badge" hidden></span>
         </button>
+        <button id="btn-book" type="button" aria-expanded="false" aria-controls="book" data-short="[libro]">
+          <span class="lbl">Bestiario</span><span id="book-badge" class="badge" hidden></span>
+        </button>
         <button id="btn-menu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="Más opciones">⋯</button>
       </div>
       <div class="status" aria-live="polite">
@@ -38,6 +41,17 @@
       <h2><input id="fc-name" maxlength="16" aria-label="Nombre del pez" /></h2>
       <dl id="fc-info"></dl>
       <button id="fc-close" type="button" aria-label="Cerrar ficha">×</button>
+    </section>
+    <section id="book" role="dialog" aria-modal="true" aria-label="Bestiario" tabindex="-1" hidden>
+      <div class="book-frame">
+        <button id="book-close" type="button" aria-label="Cerrar bestiario">×</button>
+        <button id="book-prev" class="book-turn" type="button" aria-label="Página anterior">◀</button>
+        <div class="book-spread">
+          <div class="page" id="page-l"><pre class="page-body"></pre><div class="pageno"></div></div>
+          <div class="page" id="page-r"><pre class="page-body"></pre><div class="pageno"></div></div>
+        </div>
+        <button id="book-next" class="book-turn" type="button" aria-label="Página siguiente">▶</button>
+      </div>
     </section>
     <dialog id="dlg">
       <div id="dlg-body"></div>

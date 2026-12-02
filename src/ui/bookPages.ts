@@ -1,0 +1,45 @@
+import type { RareRecord } from '../sim/bestiary';
+import { SPECIES, SPECIES_IDS, type SpeciesId } from '../sim/species';
+import type { World } from '../sim/world';
+
+export const LOG_PER_PAGE = 8;
+
+export type BookPage =
+  | { kind: 'cover' }
+  | { kind: 'index' }
+  | { kind: 'species'; species: SpeciesId; side: 'left' | 'right' }
+  | { kind: 'log'; records: RareRecord[]; page: number; total: number }
+  | { kind: 'blank' };
+
+/** Las páginas siempre vienen en dobles: la primera es izquierda y la segunda derecha. */
+export function buildPages(world: World, _now: number): BookPage[] {
+  const pages: BookPage[] = [{ kind: 'cover' }, { kind: 'index' }];
+  for (const species of SPECIES_IDS) {
+    pages.push({ kind: 'species', species, side: 'left' }, { kind: 'species', species, side: 'right' });
+  }
+  const records = world.bestiary.rareLog;
+  const total = Math.max(1, Math.ceil(records.length / LOG_PER_PAGE));
+  for (let p = 0; p < total; p++) {
+    pages.push({ kind: 'log', records: records.slice(p * LOG_PER_PAGE, (p + 1) * LOG_PER_PAGE), page: p + 1, total });
+  }
+  if (pages.length % 2 === 1) pages.push({ kind: 'blank' });
+  return pages;
+}
+
+export function spreadIndexOf(pages: BookPage[], species: SpeciesId): number {
+  return pages.findIndex((p) => p.kind === 'species' && p.species === species && p.side === 'left');
+}
+
+export function lifespanWeeks(species: SpeciesId): number {
+  return Math.round(SPECIES[species].lifespanDays / 7);
+}
+
+/** Zona donde vive la especie, en texto. */
+export function zoneLabel(species: SpeciesId): string {
+  const sp = SPECIES[species];
+  if (sp.bottomDweller) return 'fondo';
+  const mid = (sp.zone[0] + sp.zone[1]) / 2;
+  if (mid < 0.3) return 'superficie';
+  if (mid > 0.7) return 'fondo';
+  return 'media agua';
+}

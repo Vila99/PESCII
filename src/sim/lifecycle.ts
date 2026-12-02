@@ -1,3 +1,4 @@
+import { discoveryText, recordArrival, recordBirth } from './bestiary';
 import { updateStreak } from './feeding';
 import { stageOf, type Fish } from './fish';
 import { inheritGenes, randomGenes } from './genetics';
@@ -76,6 +77,8 @@ function hatchEggs(world: World, dtMs: number, now: number, rng: Rng, summary: L
       summary.rareBirths.push(f.name);
       addLog(world, now, 'rare', `¡${f.name} nació con un color raro ✦!`);
     }
+    const found = recordBirth(world, f, now);
+    if (found) addLog(world, now, 'rare', `Nueva entrada en el bestiario: ${discoveryText(found)}`);
   }
   world.eggs = remaining;
 }
@@ -178,6 +181,7 @@ function restock(world: World, dtMs: number, now: number, rng: Rng, summary: Lif
     const pos = randomPointInZone(world, id, rng, sp.sprites.adult.length);
     const f = spawnFish(world, rng, id, randomGenes(sp, rng), lifespanMs(id) * 0.36, pos, null);
     delete world.arrivalInMs[id];
+    recordArrival(world, f);
     summary.arrivals.push(f.name);
     addLog(world, now, 'arrival', `${f.name} (${sp.name}) llegó de la tienda`);
   }

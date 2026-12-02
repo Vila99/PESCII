@@ -4,6 +4,7 @@ import { composeScene } from './render/compose';
 import { Grid } from './render/grid';
 import { Painter } from './render/painter';
 import { startle } from './sim/behavior';
+import { discoveryCount, discoveryText } from './sim/bestiary';
 import { catchUp, type CatchupSummary } from './sim/catchup';
 import { clean, feed } from './sim/feeding';
 import { BASE_DIMS } from './sim/geometry';
@@ -16,6 +17,7 @@ import { downloadText, exportFilename } from './storage/io';
 import { CORRUPT_BACKUP_KEY, loadWorld, parseWorld, SAVE_KEY, saveWorld, serializeWorld } from './storage/save';
 import { dryRun } from './storage/safeLoad';
 import { createTabLock } from './storage/tabLock';
+import { Book } from './ui/book';
 import { bindControls, showToast, updateStatus } from './ui/controls';
 import { showDialog } from './ui/dialog';
 import { FishCard } from './ui/fishCard';
@@ -33,6 +35,7 @@ const lock = createTabLock(localStorage, crypto.randomUUID(), () => Date.now());
 let world: World;
 let journal: JournalControl;
 let menu: MenuControl;
+let book: Book;
 let rng: Rng;
 let running = false;
 let hasLock = false;
@@ -96,7 +99,9 @@ function frame(ts: number): void {
   const dt = Math.min(0.1, (ts - lastFrame) / 1000);
   lastFrame = ts;
   const now = Date.now();
+  const found = discoveryCount(world.bestiary);
   const summary = tickWorld(world, dt, now, rng);
+  announceDiscovery(found);
   if (summary) showSummary(summary);
   const light = sceneLight(now);
   composeScene(world, grid, { light, selectedId: card.selected });
@@ -135,6 +140,7 @@ function stop(): void {
 function lostLock(): void {
   hasLock = false;
   card.show(null);
+  book?.close();
   stop();
   showDialog(
     'La pecera está abierta en otra pestaña',
@@ -175,8 +181,16 @@ function recoverCorrupt(raw: string, error: string): void {
   );
 }
 
+/** Avisa si desde `before` ha aparecido una entrada nueva en el bestiario. */
+function announceDiscovery(before: number): void {
+  const list = world.bestiary.discoveries;
+  if (list.length > before) showToast(`¡Nueva entrada en el bestiario: ${discoveryText(list[list.length - 1])}!`);
+}
+
 function resume(): void {
+  const found = discoveryCount(world.bestiary);
   showSummary(catchUp(world, Date.now(), rng));
+  announceDiscovery(found);
   updateStatus(world, Date.now());
   journal.refresh();
 }
@@ -197,7 +211,7 @@ function welcomeFirstVisit(): void {
     'Viven aquí guppys, peces payaso, peces ángel, peces globo, gambas, caracoles y un pez espada.',
     'Dales de comer una vez al día: pulsa «Dar de comer» o haz clic en la superficie del agua.',
     'Haz clic en un pez para ver su ficha y ponerle nombre. Arrastra las construcciones y las plantas para moverlas.',
-    'Abre el Diario arriba para ver lo que pasa.',
+    'Abre el Diario arriba para ver lo que pasa, y el Bestiario para coleccionar los colores raros.',
     'En ⋯ tienes exportar, importar, pantalla completa y ayuda.',
     'Pulsa G o haz doble clic en el cristal para dar un golpecito.',
     'La pecera sigue viva aunque cierres la pestaña. ¡Vuelve mañana!',
@@ -248,6 +262,16 @@ function boot(): void {
       world.journalReadAt = Date.now();
       persist();
       updateStatus(world, Date.now());
+    },
+  });
+
+  book = new Book({
+    getWorld: () => world,
+    hasLock: () => hasLock,
+    persist,
+    beforeOpen: () => {
+      journal.close();
+      menu.close();
     },
   });
 
@@ -307,6 +331,7 @@ function boot(): void {
       releaseHidden(id);
       persist();
     },
+    isBlocked: () => book.isOpen(),
     closePanels: () => {
       journal.close();
       menu.close();

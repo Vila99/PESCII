@@ -16,6 +16,7 @@ export function showHelp(): void {
     'Dales de comer una vez al día: pulsa «Dar de comer» o haz clic en la superficie del agua.',
     'Haz clic en un pez para ver su ficha y ponerle nombre. Arrastra las construcciones y las plantas para moverlas.',
     'Abre el Diario arriba a la derecha para ver lo que pasa en la pecera.',
+    'Abre el Bestiario para ver los colores raros que has descubierto.',
     'Pulsa G o haz doble clic en el cristal para dar un golpecito.',
     'En ⋯ tienes exportar, importar, pantalla completa y ayuda.',
     'La pecera sigue viva aunque cierres la pestaña. ¡Vuelve mañana!',

@@ -1,3 +1,4 @@
+import { emptyBestiary, type Bestiary } from './bestiary';
 import type { Decor } from './decor';
 import { makeFish, type Fish } from './fish';
 import { randomGenes, type Genes } from './genetics';
@@ -10,7 +11,7 @@ import { Rng } from './rng';
 import { SPECIES, SPECIES_IDS, lifespanMs, type SpeciesId } from './species';
 import { addDays, dayKey } from './time';
 
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 export const LOG_LIMIT = 50;
 
 export interface Egg {
@@ -90,6 +91,7 @@ export interface World {
   diverTimer: number;
   /** Reloj de animación en segundos (solo avanza con la pestaña visible). */
   animTime: number;
+  bestiary: Bestiary;
 }
 
 export { newId };
@@ -167,6 +169,7 @@ export function createInitialWorld(now: number, seed: number, dims: Dims = BASE_
     chestOpenUntil: 0,
     diverTimer: 4,
     animTime: 0,
+    bestiary: emptyBestiary(now),
   };
   world.decor = layoutDecor(world, rng);
   world.plants = layoutPlants(world, rng);

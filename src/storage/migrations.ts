@@ -1,3 +1,4 @@
+import { emptyBestiary, noteRare } from '../sim/bestiary';
 import { layoutDecor, layoutPlants } from '../sim/layout';
 import { eggAnchors } from '../sim/hiding';
 import { Rng } from '../sim/rng';
@@ -32,5 +33,17 @@ export function migrateV1toV2(raw: any): any {
   }
   w.rngState = rng.state;
   w.formatVersion = 2;
+  return w;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function migrateV2toV3(raw: any): any {
+  const w = raw as World;
+  w.bestiary = emptyBestiary(0);
+  for (const f of w.fish) {
+    if (f.departing || !f.genes || f.genes.rare === 'none' || f.genes.rare === undefined) continue;
+    noteRare(w.bestiary, f, w.lastSimulatedAt);
+  }
+  w.formatVersion = 3;
   return w;
 }

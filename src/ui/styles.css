@@ -70,10 +70,75 @@ dialog h2 { margin-top: 0; font-size: 18px; }
   opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; max-width: calc(100vw - 32px);
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Bestiario */
+#book {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 12px;
+  background: rgb(4 3 2 / 0.78); backdrop-filter: blur(3px);
+  --page-fs: clamp(10px, calc((100vw - 190px) / 2 / 44 / 0.6), 17px);
+}
+#book[hidden] { display: none; }
+#book:focus { outline: none; }
+.book-frame {
+  position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px;
+  max-width: 100%; max-height: 100%;
+}
+#book-close { position: absolute; top: -4px; right: -4px; z-index: 2; padding: 0 9px; line-height: 26px; font-size: 20px; background: #2a1d10; border-color: #6b4c28; color: #f0dcb0; }
+.book-turn { font-size: 20px; padding: 10px 12px; background: #2a1d10; border-color: #6b4c28; color: #f0dcb0; }
+.book-spread {
+  display: flex; max-height: calc(100vh - 40px); overflow: hidden; border-radius: 6px;
+  border: 2px solid #4a3319; box-shadow: 0 10px 40px rgb(0 0 0 / 0.7), inset 0 0 0 1px #8a6a3a33;
+  background: #1a130b;
+}
+.page {
+  position: relative; width: calc(44ch + 36px); min-height: min(640px, calc(100vh - 44px)); max-height: calc(100vh - 44px); overflow-y: auto;
+  padding: 22px 18px 38px; font: var(--page-fs) / 1.35 var(--mono); color: #e3d2ad;
+  background: radial-gradient(ellipse at 50% 40%, #2b2013 0%, #1c140b 75%, #150f08 100%);
+}
+.page[hidden] { display: none; }
+.page + .page { border-left: 2px solid #0d0904; box-shadow: inset 14px 0 18px -12px rgb(0 0 0 / 0.7); }
+.page:first-child { box-shadow: inset -14px 0 18px -12px rgb(0 0 0 / 0.7); }
+.page.turn { animation: page-turn 0.22s ease-out; }
+@keyframes page-turn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.page-body { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pageno { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; color: #8a7350; font: inherit; }
+.page .spacer { height: 1.35em; }
+.page .center { text-align: center; }
+.page .muted { color: #9b8a68; }
+.page .heading { text-align: center; font-weight: 700; letter-spacing: 0.12em; color: #f0c870; }
+.page .title { white-space: pre; font-size: 0.76em; line-height: 1.1; text-align: center; color: #f0c870; text-shadow: 0 0 10px #f0a83a55; }
+.page .sub { font-style: italic; letter-spacing: 0.2em; margin-top: 6px; }
+.page .glyph-box { text-align: center; }
+.page .glyph { display: inline-block; text-align: left; white-space: pre; line-height: 1.2; }
+.page .mut { margin-bottom: 0.9em; text-align: center; }
+.page .mut-title { color: #c9a45e; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.9em; }
+.page .mut .glyph-box { margin: 3px 0; font-size: 1.15em; }
+.page .mut-name { color: #f0dcb0; }
+.page .pending { color: #6f6350; margin: 6px 0; }
+.page .counts { text-align: center; color: #9b8a68; margin-top: 0.6em; }
+.page .fact { text-align: center; color: #f0dcb0; }
+.page .desc { color: #cdbb96; }
+.page .log-entry { margin-bottom: 0.7em; }
+.page .log-head { color: #f0dcb0; }
+.index-line {
+  display: block; width: 100%; text-align: left; white-space: pre; font: inherit; color: #e3d2ad;
+  background: transparent; border: 0; border-radius: 3px; padding: 1px 4px; margin: 0; cursor: pointer;
+}
+.index-line:hover { background: #f0c87022; color: #fff2cf; }
+@media (max-width: 700px) {
+  #book { padding: 6px; --page-fs: clamp(10px, calc((100vw - 90px) / 44 / 0.6), 17px); }
+  .book-frame { grid-template-columns: auto 1fr auto; }
+  .book-turn { padding: 8px 6px; }
+  .page { width: calc(44ch + 28px); padding: 18px 12px 34px; }
+  #book-close { top: -2px; right: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page.turn { animation: none; }
+}
 @media (max-width: 700px) {
   #tank { top: var(--bar-h, 0px); height: calc(100vh - var(--bar-h, 0px)); }
   .bar { gap: 4px 8px; padding: 6px 10px; }
-  .actions { gap: 4px; }
+  .actions { gap: 4px; flex-wrap: wrap; }
   .actions button { padding: 4px 8px; font-size: 13px; }
   .status { flex-basis: 100%; margin-left: 0; gap: 12px; font-size: 13px; }
   .panel, #menu { top: 92px; right: 10px; }

@@ -11,12 +11,15 @@ export interface InputHandlers {
   decorMoved(id: number): void;
   /** Clic en el agua vacía: cierra ficha y paneles abiertos. */
   closePanels(): void;
+  /** Mientras el bestiario está abierto se ignoran los clics en el lienzo y la tecla G. */
+  isBlocked?(): boolean;
 }
 
 export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld: () => World, h: InputHandlers): void {
   let drag: { id: number; offset: number; kind: 'decor' | 'plant'; moved: boolean } | null = null;
 
   canvas.addEventListener('pointerdown', (e) => {
+    if (h.isBlocked?.()) return;
     const c = painter.cellFromClient(e.clientX, e.clientY);
     const world = getWorld();
     const fish = fishAt(world, c.x, c.y);
@@ -71,12 +74,14 @@ export function bindInput(canvas: HTMLCanvasElement, painter: Painter, getWorld:
   canvas.addEventListener('pointercancel', end);
 
   canvas.addEventListener('dblclick', (e) => {
+    if (h.isBlocked?.()) return;
     const c = painter.cellFromClient(e.clientX, e.clientY);
     if (c.x <= 1 || c.x >= getWorld().width - 2 || c.y >= getWorld().height - 2) h.tapGlass();
   });
 
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'g' && e.key !== 'G') return;
+    if (h.isBlocked?.()) return;
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if ((document.getElementById('dlg') as HTMLDialogElement | null)?.open) return;
     const t = e.target;
